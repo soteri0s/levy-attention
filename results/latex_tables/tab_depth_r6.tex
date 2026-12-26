@@ -1,0 +1,22 @@
+\begin{table}[t]
+\centering\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Depth (pre-registered protocol, \cref{app:details}; five seeds, mean$\pm$std, the splits, masks and recipe of \cref{tab:unified_phys,tab:unified_ushcn}). Rows: the paper's model (three dot-product softmax blocks $+$ L\'evy decode), the operator in the last encoder block as well (two L\'evy layers), the operator in every block (four L\'evy layers), the paper's cosine control, the cosine control in every block, and the paper's model on a $32\times16$ grid. MAE and, for the decode-layer projected read-out $\Dg$ on each model's own errors, AUSE and the record-level conformal median width at $90\%$ (coverage at least nominal in expectation, \cref{prop:hcp}). The two reference rows are the ones in \cref{tab:unified_phys,tab:unified_ushcn}.}
+\label{tab:depth}
+\begin{tabular}{@{}llcccccc@{}}
+\toprule
+& & \multicolumn{3}{c}{\textbf{PhysioNet}} & \multicolumn{3}{c}{\textbf{USHCN}} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+\textbf{Encoder blocks $+$ decode} & \textbf{L\'evy layers} & MAE$\downarrow$ & AUSE$\downarrow$ & width@90$\downarrow$ & MAE$\downarrow$ & AUSE$\downarrow$ & width@90$\downarrow$ \\
+\midrule
+dot-softmax ${\times}3$ $+$ L\'evy (reference) & 1 & $0.318{\scriptstyle\pm0.008}$ & $0.396{\scriptstyle\pm0.016}$ & $1.26{\scriptstyle\pm0.03}$ & $0.300{\scriptstyle\pm0.017}$ & $0.256{\scriptstyle\pm0.012}$ & $0.82{\scriptstyle\pm0.05}$ \\
+dot-softmax ${\times}2$, L\'evy $+$ L\'evy & 2 & $0.310{\scriptstyle\pm0.006}$ & $0.387{\scriptstyle\pm0.005}$ & $1.23{\scriptstyle\pm0.03}$ & $0.305{\scriptstyle\pm0.016}$ & $0.260{\scriptstyle\pm0.014}$ & $0.87{\scriptstyle\pm0.05}$ \\
+L\'evy ${\times}3$ $+$ L\'evy & 4 & $0.304{\scriptstyle\pm0.008}$ & $0.394{\scriptstyle\pm0.014}$ & $1.20{\scriptstyle\pm0.02}$ & $0.304{\scriptstyle\pm0.018}$ & $0.263{\scriptstyle\pm0.011}$ & $0.86{\scriptstyle\pm0.07}$ \\
+\midrule
+dot-softmax ${\times}3$ $+$ cosine (reference control) & 0 & $0.302{\scriptstyle\pm0.012}$ & $0.355{\scriptstyle\pm0.006}$ & $1.16{\scriptstyle\pm0.05}$ & $0.303{\scriptstyle\pm0.019}$ & $0.264{\scriptstyle\pm0.004}$ & $0.91{\scriptstyle\pm0.06}$ \\
+cosine ${\times}3$ $+$ cosine (matched control) & 0 & $0.294{\scriptstyle\pm0.004}$ & $0.362{\scriptstyle\pm0.006}$ & $1.14{\scriptstyle\pm0.03}$ & $0.302{\scriptstyle\pm0.019}$ & $0.258{\scriptstyle\pm0.015}$ & $0.92{\scriptstyle\pm0.12}$ \\
+\midrule
+dot-softmax ${\times}3$ $+$ L\'evy, grid $32\times16$ & 1 & $0.315{\scriptstyle\pm0.007}$ & $0.356{\scriptstyle\pm0.004}$ & $1.20{\scriptstyle\pm0.03}$ & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,26 @@
+\begin{table}[t]
+\centering\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{Cross-model scoring (Spearman $\rho$ / AUSE), five seeds. Each signal is read from the model in the second column and scored against the errors of the L\'evy model and of the cosine-softmax control on the \emph{same} test queries (identical masking seed). This removes the own-errors confound of \cref{tab:unified_phys,tab:unified_ushcn}: a signal that ranks another model's errors well carries information about the queries, not only about its own predictor. Error correlation between the two models: $0.93$ (PhysioNet), $0.98$ (USHCN). The dot-product control's second cell is against its own errors.}
+\label{tab:crossmodel}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Signal} & \textbf{read from} & \textbf{vs L\'evy errors} & \textbf{vs cosine-control errors} \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{PhysioNet}}\\
+L\'evy $\tr\SigV$ & L\'evy & $0.215{\scriptstyle\pm0.056}$ / $0.437{\scriptstyle\pm0.029}$ & $0.210{\scriptstyle\pm0.053}$ / $0.447{\scriptstyle\pm0.027}$ \\
+L\'evy $\Dg$ & L\'evy & $0.302{\scriptstyle\pm0.020}$ / $0.396{\scriptstyle\pm0.016}$ & $0.292{\scriptstyle\pm0.018}$ / $0.410{\scriptstyle\pm0.012}$ \\
+cosine control $D$ & cosine control & $0.163{\scriptstyle\pm0.012}$ / $0.456{\scriptstyle\pm0.008}$ & $0.152{\scriptstyle\pm0.014}$ / $0.466{\scriptstyle\pm0.012}$ \\
+cosine control $\sqrt{D/Z}$ & cosine control & $0.115{\scriptstyle\pm0.036}$ / $0.532{\scriptstyle\pm0.029}$ & $0.109{\scriptstyle\pm0.036}$ / $0.543{\scriptstyle\pm0.034}$ \\
+cosine control $\Dg$ & cosine control & $0.329{\scriptstyle\pm0.009}$ / $0.358{\scriptstyle\pm0.011}$ & $0.345{\scriptstyle\pm0.011}$ / $0.355{\scriptstyle\pm0.006}$ \\
+dot-product control $\Dg$ & dot control & $0.269{\scriptstyle\pm0.015}$ / $0.411{\scriptstyle\pm0.010}$ & (own errors) $0.310{\scriptstyle\pm0.018}$ / $0.404{\scriptstyle\pm0.021}$ \\
+\multicolumn{4}{@{}l}{\emph{USHCN}}\\
+L\'evy $\tr\SigV$ & L\'evy & $0.493{\scriptstyle\pm0.161}$ / $0.341{\scriptstyle\pm0.063}$ & $0.504{\scriptstyle\pm0.150}$ / $0.341{\scriptstyle\pm0.056}$ \\
+L\'evy $\Dg$ & L\'evy & $0.630{\scriptstyle\pm0.017}$ / $0.256{\scriptstyle\pm0.012}$ & $0.620{\scriptstyle\pm0.022}$ / $0.262{\scriptstyle\pm0.011}$ \\
+cosine control $D$ & cosine control & $0.366{\scriptstyle\pm0.184}$ / $0.389{\scriptstyle\pm0.115}$ & $0.371{\scriptstyle\pm0.195}$ / $0.390{\scriptstyle\pm0.121}$ \\
+cosine control $\sqrt{D/Z}$ & cosine control & $0.365{\scriptstyle\pm0.205}$ / $0.396{\scriptstyle\pm0.096}$ & $0.365{\scriptstyle\pm0.212}$ / $0.397{\scriptstyle\pm0.101}$ \\
+cosine control $\Dg$ & cosine control & $0.608{\scriptstyle\pm0.009}$ / $0.270{\scriptstyle\pm0.003}$ & $0.626{\scriptstyle\pm0.016}$ / $0.264{\scriptstyle\pm0.004}$ \\
+dot-product control $\Dg$ & dot control & $0.590{\scriptstyle\pm0.024}$ / $0.293{\scriptstyle\pm0.021}$ & (own errors) $0.611{\scriptstyle\pm0.008}$ / $0.278{\scriptstyle\pm0.020}$ \\
+\bottomrule
+\end{tabular}
+\end{table}

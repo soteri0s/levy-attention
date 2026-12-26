@@ -1,0 +1,1310 @@
+[19:49:59] agent up
+[19:52:39] upload test.txt 5B sha 2cf24dba5fb0a30e
+[19:53:24] upload job.sh 1403B sha 467abebd9426d787
+[19:53:26] upload payload.tgz 15415978B sha bb4d64503bd0bee9
++ date
+Tue Aug 18 19:53:33 UTC 2026
++ nvidia-smi
+Tue Aug 18 19:53:33 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.65.06              Driver Version: 580.65.06      CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA GeForce RTX 3090        On  |   00000000:47:00.0 Off |                  N/A |
+| 31%   38C    P8             26W /  330W |       1MiB /  24576MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
++ cd /workspace/job
++ tar xzf payload.tgz
++ python -c 'import torch,sys;print('\''torch'\'',torch.__version__,'\''cuda'\'',torch.cuda.is_available(),torch.cuda.get_device_name(0) if torch.cuda.is_available() else '\'''\'')'
+torch 2.4.1+cu124 cuda True NVIDIA GeForce RTX 3090
++ pip install -q scipy
++ tail -2
+[notice] A new release of pip is available: 24.2 -> 26.2.1
+[notice] To update, run: python -m pip install --upgrade pip
++ echo '########## SELFTEST ##########'
+########## SELFTEST ##########
++ python run_conf_stream.py --selftest
+PROTOCOL_CONF selftest (synthetic stream, no data, no torch)
+constants fingerprint 98534f563ba0
+
+1. shift-free, informative sigmahat  (the G1 comparison in clean conditions)
+    A1_static_cp           cov 0.9024  w   4.328  recov None
+    A2_aci_fixed           cov 0.9002  w   4.371  recov None
+    A3_aci_decay           cov 0.9003  w   4.372  recov None
+    A4_sigma_aci           cov 0.9001  w   4.291  recov None
+    A5_sigma_gate          cov 0.9001  w   4.291  recov None
+    A6_paid_scale          cov 0.9000  w   5.246  recov None
+    A4t_two_sided          cov 0.9002  w   4.293  recov None
+    A5t_two_sided_gate     cov 0.9002  w   4.293  recov None
+  [ok ] A2 converges to nominal coverage  0.9002
+  [ok ] A4 converges to nominal coverage  0.9001
+  [ok ] A4 narrower than A2 at matched coverage (the G1 mechanism)  4.291 vs 4.371 (0.982x)
+  [ok ] A6 (paid but noisier) no better than A4  5.246 vs 4.291
+
+2. abrupt shift, scale tracks only part of it  (the G2 comparison)
+    A1_static_cp           cov 0.7808  w   4.760  recov None   OUT OF BAND
+    A2_aci_fixed           cov 0.8533  w   5.561  recov None   OUT OF BAND
+    A3_aci_decay           cov 0.7892  w   4.436  recov None   OUT OF BAND
+    A4_sigma_aci           cov 0.8682  w   6.079  recov 894   OUT OF BAND
+    A5_sigma_gate          cov 0.8825  w   6.382  recov 691
+    A6_paid_scale          cov 0.8667  w   7.220  recov None   OUT OF BAND
+    A4t_two_sided          cov 0.8487  w   5.710  recov None   OUT OF BAND
+    A5t_two_sided_gate     cov 0.8650  w   5.992  recov None   OUT OF BAND
+    gate: rho_T 0.601  D>=1 0.015  D_mean 0.092  weight-dev 0.183
+  [ok ] A1 static CP loses coverage after the shift  post 0.6584
+  [ok ] D_t jumps at the shift point  1.284 halvings
+    recovery (censored): A2 1000 A3 1000 A4 894 A5 691
+  [ok ] A5 (gated) actually recovers  691
+  [ok ] the gate does not slow recovery down  A5 691 vs A4 894
+  [ok ] A5 recovers faster than the fixed-score baselines (the G2 shape)  A5 691 vs min(A2,A3) 1000
+  [ok ] A3 (decay) is the sluggish arm a late shift is supposed to expose  0.6770 vs 0.8060
+  [ok ] A4/A5 loop cost is within 5x of A2 (no extra passes)
+
+3. do-no-harm: an uninformative scale must degrade to ACI, not below
+    A2 w 4.350   A4 w 4.666   A5 w 4.665
+  [ok ] A4 still hits nominal coverage with an uninformative scale  0.9012
+  [ok ] a pure-noise scale costs width but does not blow up (G3 is a real test)  1.073x  <- see NOTE on Remark 1
+  [ok ] gate stays quiet in halvings on a shift-free stream  D>=1 on 0.00% of steps (rho_T as registered: 50.0%)
+
+4. two-sided variant against a mean shift
+    radius  A4  cov 0.8331 w 6.629
+    2-sided A4t cov 0.8440 w 5.347
+  [ok ] two-sided narrower than the radius form under a mean shift  0.807x
+  [ok ] two-sided tracks a mean shift better than the radius form  0.8440 vs 0.8331
+
+5. mechanics
+  [ok ] D_t is clipped to [0, D_max]
+  [ok ] conformal quantile = ceil((n+1)(1-a))/n order statistic  91.0
+  [ok ] rolling() masks the first W-1 entries
+  [ok ] recovery_time finds the first sustained re-entry  296 steps
+  [ok ] recovery_time returns None when coverage never settles
+  [ok ] an arm already inside the band recovers at tau=0
+  [ok ] recovery_time is undefined before the rolling window fills  shift_at must exceed WINDOW; the registered shift_at=T/2=1000 does
+  [ok ] gate is arm-independent (same D for the same stream)
+
+SELFTEST PASSED
++ echo '########## ASSETS ##########'
+########## ASSETS ##########
++ python run_conf_stream.py --check-assets --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2            : /workspace/job
+checkpoint seed 0   : /workspace/job/ens_s0.pt
+checkpoint seed 1   : /workspace/job/ens_s1.pt
+checkpoint seed 2   : /workspace/job/ens_s2.pt
+checkpoint seed 3   : /workspace/job/ens_s3.pt
+checkpoint seed 4   : /workspace/job/ens_s4.pt
+wow_base2.pt        : /workspace/job/wow_base2.pt
+posthoc_head.pt     : /workspace/job/posthoc_head.pt   (seed-0/wow_base2 only; other seeds fit their own)
+USHCN checkpoints   : none were saved by the companion runs -> S3 is OPTIONAL
+                      (no registered gate depends on S3)
+set-a data          : will download (~70MB)
+set-b data (R1)     : will download (~70MB)
+constants           : fingerprint 98534f563ba0
++ echo '########## DATA ##########'
+########## DATA ##########
++ python -
+downloading set-a.tar.gz ...
+set-a ok
+downloading set-b.tar.gz ...
+set-b ok
+records train/val/test: 2777 595 596
++ echo '########## STREAMS ##########'
+########## STREAMS ##########
++ for s in 0 1 2 3 4
++ for st in S0 S1 S2 R1
++ echo '===== S0 seed 0 ====='
+===== S0 seed 0 =====
++ timeout 5400 python run_conf_stream.py --stream S0 --seed 0 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s0.pt  device: cuda
+/workspace/job/run_conf_stream.py:397: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  m.load_state_dict(torch.load(ckpt, map_location=device))
+calibration (fresh):  a=3.2500 b=0.0700
+/workspace/job/run_conf_stream.py:495: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  head.load_state_dict(torch.load(cached, map_location=device))
+[A6] loaded post-hoc head /workspace/job/posthoc_head.pt
+warm-start quantiles: {'abs': 126.4619836807251, 'sigma': 10.223046086614787, 'head': 61.85457375831736, 'two_sided': [0.058147712386806986, 12.813325751026559]}
+2000 record-steps, 236538 queries, 1.5s of passes
+
+--- S0 seed 0  (shift at None, gate fired 43.2% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.9051  357.7641       nan      --    nan
+A2_aci_fixed            0.9019  252.8387       nan      --    nan
+A3_aci_decay            0.9020  252.9160       nan      --    nan
+A4_sigma_aci            0.9029  354.7879       nan      --    nan
+A5_sigma_gate           0.8965  346.7816       nan      --    nan
+A6_paid_scale           0.9020  531.7980       nan      --    nan
+A4t_two_sided           0.9021  222.0591       nan      --    nan
+A5t_two_sided_gate      0.8992  219.6445       nan      --    nan
+
+CONF_S0_SEED0_DONE -> results_conf_S0_seed0.json
++ for st in S0 S1 S2 R1
++ echo '===== S1 seed 0 ====='
+===== S1 seed 0 =====
++ timeout 5400 python run_conf_stream.py --stream S1 --seed 0 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s0.pt  device: cuda
+/workspace/job/run_conf_stream.py:397: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  m.load_state_dict(torch.load(ckpt, map_location=device))
+calibration (cached): a=3.2500 b=0.0700
+/workspace/job/run_conf_stream.py:495: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  head.load_state_dict(torch.load(cached, map_location=device))
+[A6] loaded post-hoc head /workspace/job/posthoc_head.pt
+warm-start quantiles: {'abs': 126.4619836807251, 'sigma': 10.223046086614787, 'head': 61.85457375831736, 'two_sided': [0.058147712386806986, 12.813325751026559]}
+2000 record-steps, 354733 queries, 1.5s of passes
+
+--- S1 seed 0  (shift at 1000, gate fired 47.2% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.9330  419.3752  478.7070      --   1.45   <- OUT OF BAND
+A2_aci_fixed            0.9017  252.8474  252.8069       0   1.00
+A3_aci_decay            0.9018  252.9163  252.9148       0   1.00
+A4_sigma_aci            0.9277  403.7384  448.7848      --   1.34   <- OUT OF BAND
+A5_sigma_gate           0.9209  388.7353  423.7038      --   1.31   <- OUT OF BAND
+A6_paid_scale           0.9023  532.2793  531.5416       0   1.04
+A4t_two_sided           0.9160  257.1905  290.4017       0   1.40
+A5t_two_sided_gate      0.9136  252.7999  283.0194       0   1.37
+
+CONF_S1_SEED0_DONE -> results_conf_S1_seed0.json
++ for st in S0 S1 S2 R1
++ echo '===== S2 seed 0 ====='
+===== S2 seed 0 =====
++ timeout 5400 python run_conf_stream.py --stream S2 --seed 0 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s0.pt  device: cuda
+/workspace/job/run_conf_stream.py:397: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  m.load_state_dict(torch.load(ckpt, map_location=device))
+calibration (cached): a=3.2500 b=0.0700
+/workspace/job/run_conf_stream.py:495: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  head.load_state_dict(torch.load(cached, map_location=device))
+[A6] loaded post-hoc head /workspace/job/posthoc_head.pt
+warm-start quantiles: {'abs': 126.4619836807251, 'sigma': 10.223046086614787, 'head': 61.85457375831736, 'two_sided': [0.058147712386806986, 12.813325751026559]}
+2000 record-steps, 235985 queries, 1.5s of passes
+
+--- S2 seed 0  (shift at 1000, gate fired 49.3% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.9368  414.6726  470.0839      --   1.43   <- OUT OF BAND
+A2_aci_fixed            0.9015  252.8467  252.8021       0   1.00
+A3_aci_decay            0.9016  252.9187  252.9171       0   1.00
+A4_sigma_aci            0.9323  397.2817  437.0002      --   1.30   <- OUT OF BAND
+A5_sigma_gate           0.9262  381.4531  410.5923      --   1.27   <- OUT OF BAND
+A6_paid_scale           0.8897  547.6749  561.6232       0   1.09
+A4t_two_sided           0.9171  254.1289  284.6990      --   1.38
+A5t_two_sided_gate      0.9143  249.6633  277.1786      --   1.35
+
+CONF_S2_SEED0_DONE -> results_conf_S2_seed0.json
++ for st in S0 S1 S2 R1
++ echo '===== R1 seed 0 ====='
+===== R1 seed 0 =====
++ timeout 5400 python run_conf_stream.py --stream R1 --seed 0 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s0.pt  device: cuda
+/workspace/job/run_conf_stream.py:397: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  m.load_state_dict(torch.load(ckpt, map_location=device))
+calibration (cached): a=3.2500 b=0.0700
+/workspace/job/run_conf_stream.py:495: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  head.load_state_dict(torch.load(cached, map_location=device))
+[A6] loaded post-hoc head /workspace/job/posthoc_head.pt
+warm-start quantiles: {'abs': 126.4619836807251, 'sigma': 10.223046086614787, 'head': 61.85457375831736, 'two_sided': [0.058147712386806986, 12.813325751026559]}
+set-b records: 3383
+2000 record-steps, 228999 queries, 1.5s of passes
+
+--- R1 seed 0  (shift at 1000, gate fired 37.6% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.9520  183.8954    7.7474      --   0.97   <- OUT OF BAND
+A2_aci_fixed            0.9511  251.8635  250.8391      --   1.00   <- OUT OF BAND
+A3_aci_decay            0.9511  252.8891  252.8604      --   1.00   <- OUT OF BAND
+A4_sigma_aci            0.9513  182.8174    6.9429      --   0.96   <- OUT OF BAND
+A5_sigma_gate           0.9492  180.1841    6.6015      --   0.95   <- OUT OF BAND
+A6_paid_scale           0.9515  331.9814  130.9458      --   0.99   <- OUT OF BAND
+A4t_two_sided           0.8851  114.5349    5.0904     419   0.97
+A5t_two_sided_gate      0.8854  113.7919    5.0035     417   0.96
+
+CONF_R1_SEED0_DONE -> results_conf_R1_seed0.json
++ for s in 0 1 2 3 4
++ for st in S0 S1 S2 R1
++ echo '===== S0 seed 1 ====='
+===== S0 seed 1 =====
++ timeout 5400 python run_conf_stream.py --stream S0 --seed 1 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s1.pt  device: cuda
+/workspace/job/run_conf_stream.py:397: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  m.load_state_dict(torch.load(ckpt, map_location=device))
+calibration (fresh):  a=2.7500 b=0.0925
+[A6] fitting post-hoc head for seed 1 (20 epochs on frozen features)
+warm-start quantiles: {'abs': 126.32269752025604, 'sigma': 11.805427131703679, 'head': 12.913505482799795, 'two_sided': [0.014704328540821274, 16.36067075173]}
+2000 record-steps, 235657 queries, 1.4s of passes
+
+--- S0 seed 1  (shift at None, gate fired 40.1% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.8956  358.7280       nan      --    nan
+A2_aci_fixed            0.8986  252.6929       nan      --    nan
+A3_aci_decay            0.8986  252.6532       nan      --    nan
+A4_sigma_aci            0.8968  360.9744       nan      --    nan
+A5_sigma_gate           0.8975  362.4440       nan      --    nan
+A6_paid_scale           0.9041  405.3933       nan      --    nan
+A4t_two_sided           0.8978  249.0421       nan      --    nan
+A5t_two_sided_gate      0.8972  249.9412       nan      --    nan
+
+CONF_S0_SEED1_DONE -> results_conf_S0_seed1.json
++ for st in S0 S1 S2 R1
++ echo '===== S1 seed 1 ====='
+===== S1 seed 1 =====
++ timeout 5400 python run_conf_stream.py --stream S1 --seed 1 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s1.pt  device: cuda
+/workspace/job/run_conf_stream.py:397: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  m.load_state_dict(torch.load(ckpt, map_location=device))
+calibration (cached): a=2.7500 b=0.0925
+/workspace/job/run_conf_stream.py:495: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  head.load_state_dict(torch.load(cached, map_location=device))
+[A6] loaded post-hoc head /workspace/job/posthoc_head_seed1.pt
+warm-start quantiles: {'abs': 126.32269752025604, 'sigma': 11.805427131703679, 'head': 12.913505482799795, 'two_sided': [0.014704328540821274, 16.36067075173]}
+2000 record-steps, 353372 queries, 1.4s of passes
+
+--- S1 seed 1  (shift at 1000, gate fired 44.6% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.9204  424.8758  490.5868      --   1.51   <- OUT OF BAND
+A2_aci_fixed            0.8990  252.6895  252.7156       0   1.00
+A3_aci_decay            0.8989  252.6531  252.6541       0   1.00
+A4_sigma_aci            0.9186  418.0143  475.7972      --   1.41
+A5_sigma_gate           0.9180  415.8925  470.5714      --   1.40
+A6_paid_scale           0.9036  405.2265  404.0174       0   1.02
+A4t_two_sided           0.9104  292.3889  335.7969       0   1.47
+A5t_two_sided_gate      0.9099  292.2897  335.0085       0   1.46
+
+CONF_S1_SEED1_DONE -> results_conf_S1_seed1.json
++ for st in S0 S1 S2 R1
++ echo '===== S2 seed 1 ====='
+===== S2 seed 1 =====
++ timeout 5400 python run_conf_stream.py --stream S2 --seed 1 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s1.pt  device: cuda
+/workspace/job/run_conf_stream.py:397: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  m.load_state_dict(torch.load(ckpt, map_location=device))
+calibration (cached): a=2.7500 b=0.0925
+/workspace/job/run_conf_stream.py:495: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  head.load_state_dict(torch.load(cached, map_location=device))
+[A6] loaded post-hoc head /workspace/job/posthoc_head_seed1.pt
+warm-start quantiles: {'abs': 126.32269752025604, 'sigma': 11.805427131703679, 'head': 12.913505482799795, 'two_sided': [0.014704328540821274, 16.36067075173]}
+2000 record-steps, 235304 queries, 1.4s of passes
+
+--- S2 seed 1  (shift at 1000, gate fired 48.4% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.8664  362.2868  364.2149      --   1.13   <- OUT OF BAND
+A2_aci_fixed            0.8984  252.7071  252.7325       0   1.00
+A3_aci_decay            0.8984  252.6519  252.6527       0   1.00
+A4_sigma_aci            0.8727  373.1019  384.2419       0   1.19   <- OUT OF BAND
+A5_sigma_gate           0.8766  380.5474  398.4240       0   1.25   <- OUT OF BAND
+A6_paid_scale           0.9247  421.2844  436.1402      --   1.12   <- OUT OF BAND
+A4t_two_sided           0.8745  255.4839  261.0799      --   1.17   <- OUT OF BAND
+A5t_two_sided_gate      0.8758  259.4370  268.3725      --   1.21   <- OUT OF BAND
+
+CONF_S2_SEED1_DONE -> results_conf_S2_seed1.json
++ for st in S0 S1 S2 R1
++ echo '===== R1 seed 1 ====='
+===== R1 seed 1 =====
++ timeout 5400 python run_conf_stream.py --stream R1 --seed 1 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s1.pt  device: cuda
+/workspace/job/run_conf_stream.py:397: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  m.load_state_dict(torch.load(ckpt, map_location=device))
+calibration (cached): a=2.7500 b=0.0925
+/workspace/job/run_conf_stream.py:495: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  head.load_state_dict(torch.load(cached, map_location=device))
+[A6] loaded post-hoc head /workspace/job/posthoc_head_seed1.pt
+warm-start quantiles: {'abs': 126.32269752025604, 'sigma': 11.805427131703679, 'head': 12.913505482799795, 'two_sided': [0.014704328540821274, 16.36067075173]}
+set-b records: 3383
+2000 record-steps, 228020 queries, 1.5s of passes
+
+--- R1 seed 1  (shift at 1000, gate fired 35.5% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.9477  183.7938    8.4228      --   1.03   <- OUT OF BAND
+A2_aci_fixed            0.9490  251.6945  250.7256      --   1.00   <- OUT OF BAND
+A3_aci_decay            0.9490  252.6256  252.5989      --   1.00   <- OUT OF BAND
+A4_sigma_aci            0.9478  183.9964    7.7613      --   1.04   <- OUT OF BAND
+A5_sigma_gate           0.9480  184.4483    7.6831      --   1.04   <- OUT OF BAND
+A6_paid_scale           0.9519  209.4947   12.5537      --   0.99   <- OUT OF BAND
+A4t_two_sided           0.8821  127.5460    6.1111     421   1.03
+A5t_two_sided_gate      0.8837  127.8436    6.1163     398   1.04
+
+CONF_R1_SEED1_DONE -> results_conf_R1_seed1.json
++ for s in 0 1 2 3 4
++ for st in S0 S1 S2 R1
++ echo '===== S0 seed 2 ====='
+===== S0 seed 2 =====
++ timeout 5400 python run_conf_stream.py --stream S0 --seed 2 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s2.pt  device: cuda
+/workspace/job/run_conf_stream.py:397: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  m.load_state_dict(torch.load(ckpt, map_location=device))
+calibration (fresh):  a=3.2500 b=0.0634
+[A6] fitting post-hoc head for seed 2 (20 epochs on frozen features)
+warm-start quantiles: {'abs': 123.56681489944458, 'sigma': 8.027132308468056, 'head': 9.987854026693737, 'two_sided': [-0.00657515672274159, 9.8828283391242]}
+2000 record-steps, 235550 queries, 1.4s of passes
+
+--- S0 seed 2  (shift at None, gate fired 45.6% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.9035  303.1980       nan      --    nan
+A2_aci_fixed            0.9022  247.0351       nan      --    nan
+A3_aci_decay            0.9023  247.1287       nan      --    nan
+A4_sigma_aci            0.9018  301.5895       nan      --    nan
+A5_sigma_gate           0.8949  295.3743       nan      --    nan
+A6_paid_scale           0.9018  329.0238       nan      --    nan
+A4t_two_sided           0.9017  186.1425       nan      --    nan
+A5t_two_sided_gate      0.8991  184.2441       nan      --    nan
+
+CONF_S0_SEED2_DONE -> results_conf_S0_seed2.json
++ for st in S0 S1 S2 R1
++ echo '===== S1 seed 2 ====='
+===== S1 seed 2 =====
++ timeout 5400 python run_conf_stream.py --stream S1 --seed 2 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s2.pt  device: cuda
+/workspace/job/run_conf_stream.py:397: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  m.load_state_dict(torch.load(ckpt, map_location=device))
+calibration (cached): a=3.2500 b=0.0634
+/workspace/job/run_conf_stream.py:495: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  head.load_state_dict(torch.load(cached, map_location=device))
+[A6] loaded post-hoc head /workspace/job/posthoc_head_seed2.pt
+warm-start quantiles: {'abs': 123.56681489944458, 'sigma': 8.027132308468056, 'head': 9.987854026693737, 'two_sided': [-0.00657515672274159, 9.8828283391242]}
+2000 record-steps, 353709 queries, 1.4s of passes
+
+--- S1 seed 2  (shift at 1000, gate fired 50.0% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.9334  358.7005  415.5763      --   1.49   <- OUT OF BAND
+A2_aci_fixed            0.9018  247.0416  247.0131       0   1.00
+A3_aci_decay            0.9019  247.1288  247.1275       0   1.00
+A4_sigma_aci            0.9274  342.6843  384.4937      --   1.39   <- OUT OF BAND
+A5_sigma_gate           0.9200  330.2516  364.0215      --   1.36
+A6_paid_scale           0.9015  329.3656  327.9430       0   1.01
+A4t_two_sided           0.9147  216.7597  247.8610       0   1.43
+A5t_two_sided_gate      0.9124  213.1769  241.9060       0   1.40
+
+CONF_S1_SEED2_DONE -> results_conf_S1_seed2.json
++ for st in S0 S1 S2 R1
++ echo '===== S2 seed 2 ====='
+===== S2 seed 2 =====
++ timeout 5400 python run_conf_stream.py --stream S2 --seed 2 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s2.pt  device: cuda
+/workspace/job/run_conf_stream.py:397: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  m.load_state_dict(torch.load(ckpt, map_location=device))
+calibration (cached): a=3.2500 b=0.0634
+/workspace/job/run_conf_stream.py:495: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  head.load_state_dict(torch.load(cached, map_location=device))
+[A6] loaded post-hoc head /workspace/job/posthoc_head_seed2.pt
+warm-start quantiles: {'abs': 123.56681489944458, 'sigma': 8.027132308468056, 'head': 9.987854026693737, 'two_sided': [-0.00657515672274159, 9.8828283391242]}
+2000 record-steps, 236018 queries, 1.4s of passes
+
+--- S2 seed 2  (shift at 1000, gate fired 45.4% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.9146  323.9516  347.2310      --   1.28
+A2_aci_fixed            0.9008  247.1115  247.1195       0   1.00
+A3_aci_decay            0.9009  247.1249  247.1251       0   1.00
+A4_sigma_aci            0.9105  318.5431  337.1246      --   1.25
+A5_sigma_gate           0.9035  310.8305  325.7777       0   1.22
+A6_paid_scale           0.8971  328.6939  326.0674       0   1.02
+A4t_two_sided           0.9063  198.0254  210.9516       0   1.26
+A5t_two_sided_gate      0.9026  195.7890  207.7040       0   1.25
+
+CONF_S2_SEED2_DONE -> results_conf_S2_seed2.json
++ for st in S0 S1 S2 R1
++ echo '===== R1 seed 2 ====='
+===== R1 seed 2 =====
++ timeout 5400 python run_conf_stream.py --stream R1 --seed 2 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s2.pt  device: cuda
+/workspace/job/run_conf_stream.py:397: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  m.load_state_dict(torch.load(ckpt, map_location=device))
+calibration (cached): a=3.2500 b=0.0634
+/workspace/job/run_conf_stream.py:495: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  head.load_state_dict(torch.load(cached, map_location=device))
+[A6] loaded post-hoc head /workspace/job/posthoc_head_seed2.pt
+warm-start quantiles: {'abs': 123.56681489944458, 'sigma': 8.027132308468056, 'head': 9.987854026693737, 'two_sided': [-0.00657515672274159, 9.8828283391242]}
+set-b records: 3383
+2000 record-steps, 229229 queries, 1.4s of passes
+
+--- R1 seed 2  (shift at 1000, gate fired 42.1% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.9503  153.8887    5.9527      --   1.01   <- OUT OF BAND
+A2_aci_fixed            0.9518  246.0325  244.9951      --   1.00   <- OUT OF BAND
+A3_aci_decay            0.9518  247.1009  247.0717      --   1.00   <- OUT OF BAND
+A4_sigma_aci            0.9493  153.0348    5.1947      --   1.00   <- OUT OF BAND
+A5_sigma_gate           0.9465  150.6985    4.9154      --   0.99   <- OUT OF BAND
+A6_paid_scale           0.9516  170.2427    9.6971      --   0.98   <- OUT OF BAND
+A4t_two_sided           0.8855   94.7864    3.9143     434   1.00
+A5t_two_sided_gate      0.8857   94.1477    3.8476     382   1.00
+
+CONF_R1_SEED2_DONE -> results_conf_R1_seed2.json
++ for s in 0 1 2 3 4
++ for st in S0 S1 S2 R1
++ echo '===== S0 seed 3 ====='
+===== S0 seed 3 =====
++ timeout 5400 python run_conf_stream.py --stream S0 --seed 3 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s3.pt  device: cuda
+/workspace/job/run_conf_stream.py:397: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  m.load_state_dict(torch.load(ckpt, map_location=device))
+calibration (fresh):  a=2.0000 b=0.1783
+[A6] fitting post-hoc head for seed 3 (20 epochs on frozen features)
+warm-start quantiles: {'abs': 124.58517742156982, 'sigma': 19.902123015040708, 'head': 17.524130982827618, 'two_sided': [0.008275234000528675, 27.68995991611005]}
+2000 record-steps, 235896 queries, 1.4s of passes
+
+--- S0 seed 3  (shift at None, gate fired 38.9% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.9034  401.7029       nan      --    nan
+A2_aci_fixed            0.9016  249.0713       nan      --    nan
+A3_aci_decay            0.9017  249.1587       nan      --    nan
+A4_sigma_aci            0.9027  400.3641       nan      --    nan
+A5_sigma_gate           0.9017  397.9492       nan      --    nan
+A6_paid_scale           0.9047  516.1602       nan      --    nan
+A4t_two_sided           0.9033  278.5939       nan      --    nan
+A5t_two_sided_gate      0.9013  277.9052       nan      --    nan
+
+CONF_S0_SEED3_DONE -> results_conf_S0_seed3.json
++ for st in S0 S1 S2 R1
++ echo '===== S1 seed 3 ====='
+===== S1 seed 3 =====
++ timeout 5400 python run_conf_stream.py --stream S1 --seed 3 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s3.pt  device: cuda
+/workspace/job/run_conf_stream.py:397: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  m.load_state_dict(torch.load(ckpt, map_location=device))
+calibration (cached): a=2.0000 b=0.1783
+/workspace/job/run_conf_stream.py:495: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  head.load_state_dict(torch.load(cached, map_location=device))
+[A6] loaded post-hoc head /workspace/job/posthoc_head_seed3.pt
+warm-start quantiles: {'abs': 124.58517742156982, 'sigma': 19.902123015040708, 'head': 17.524130982827618, 'two_sided': [0.008275234000528675, 27.68995991611005]}
+2000 record-steps, 353610 queries, 1.5s of passes
+
+--- S1 seed 3  (shift at 1000, gate fired 42.9% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.9267  476.6701  548.7997      --   1.47   <- OUT OF BAND
+A2_aci_fixed            0.9013  249.0827  249.0662       0   1.00
+A3_aci_decay            0.9014  249.1590  249.1581       0   1.00
+A4_sigma_aci            0.9247  468.8365  533.8981      --   1.43   <- OUT OF BAND
+A5_sigma_gate           0.9232  463.0548  523.6849      --   1.41   <- OUT OF BAND
+A6_paid_scale           0.9044  517.4439  516.8897       0   1.04
+A4t_two_sided           0.9149  328.9658  377.0271       0   1.45
+A5t_two_sided_gate      0.9132  327.3649  374.2049       0   1.44
+
+CONF_S1_SEED3_DONE -> results_conf_S1_seed3.json
++ for st in S0 S1 S2 R1
++ echo '===== S2 seed 3 ====='
+===== S2 seed 3 =====
++ timeout 5400 python run_conf_stream.py --stream S2 --seed 3 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s3.pt  device: cuda
+/workspace/job/run_conf_stream.py:397: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  m.load_state_dict(torch.load(ckpt, map_location=device))
+calibration (cached): a=2.0000 b=0.1783
+/workspace/job/run_conf_stream.py:495: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  head.load_state_dict(torch.load(cached, map_location=device))
+[A6] loaded post-hoc head /workspace/job/posthoc_head_seed3.pt
+warm-start quantiles: {'abs': 124.58517742156982, 'sigma': 19.902123015040708, 'head': 17.524130982827618, 'two_sided': [0.008275234000528675, 27.68995991611005]}
+2000 record-steps, 236185 queries, 1.5s of passes
+
+--- S2 seed 3  (shift at 1000, gate fired 48.6% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.9193  466.7405  531.6207      --   1.43
+A2_aci_fixed            0.9022  249.0970  249.0653       0   1.00
+A3_aci_decay            0.9023  249.1605  249.1594       0   1.00
+A4_sigma_aci            0.9178  461.5419  521.5933      --   1.40
+A5_sigma_gate           0.9163  456.9849  514.0329      --   1.39
+A6_paid_scale           0.9052  524.9124  528.8726       0   1.05
+A4t_two_sided           0.9091  323.2439  367.2922       0   1.42
+A5t_two_sided_gate      0.9067  322.0458  365.3929       0   1.41
+
+CONF_S2_SEED3_DONE -> results_conf_S2_seed3.json
++ for st in S0 S1 S2 R1
++ echo '===== R1 seed 3 ====='
+===== R1 seed 3 =====
++ timeout 5400 python run_conf_stream.py --stream R1 --seed 3 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s3.pt  device: cuda
+/workspace/job/run_conf_stream.py:397: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  m.load_state_dict(torch.load(ckpt, map_location=device))
+calibration (cached): a=2.0000 b=0.1783
+/workspace/job/run_conf_stream.py:495: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  head.load_state_dict(torch.load(cached, map_location=device))
+[A6] loaded post-hoc head /workspace/job/posthoc_head_seed3.pt
+warm-start quantiles: {'abs': 124.58517742156982, 'sigma': 19.902123015040708, 'head': 17.524130982827618, 'two_sided': [0.008275234000528675, 27.68995991611005]}
+set-b records: 3383
+2000 record-steps, 229264 queries, 1.5s of passes
+
+--- R1 seed 3  (shift at 1000, gate fired 34.8% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.9520  209.8204   15.1003      --   1.04   <- OUT OF BAND
+A2_aci_fixed            0.9512  248.0891  247.0790      --   1.00   <- OUT OF BAND
+A3_aci_decay            0.9512  249.1316  249.1032      --   1.00   <- OUT OF BAND
+A4_sigma_aci            0.9518  209.0280   14.2811      --   1.04   <- OUT OF BAND
+A5_sigma_gate           0.9515  208.2316   14.0386      --   1.04   <- OUT OF BAND
+A6_paid_scale           0.9528  267.2305   16.4629      --   0.95   <- OUT OF BAND
+A4t_two_sided           0.8864  145.8241   10.7437     405   1.04
+A5t_two_sided_gate      0.8896  145.6133   10.7016     371   1.04
+
+CONF_R1_SEED3_DONE -> results_conf_R1_seed3.json
++ for s in 0 1 2 3 4
++ for st in S0 S1 S2 R1
++ echo '===== S0 seed 4 ====='
+===== S0 seed 4 =====
++ timeout 5400 python run_conf_stream.py --stream S0 --seed 4 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s4.pt  device: cuda
+/workspace/job/run_conf_stream.py:397: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  m.load_state_dict(torch.load(ckpt, map_location=device))
+calibration (fresh):  a=2.5000 b=0.1116
+[A6] fitting post-hoc head for seed 4 (20 epochs on frozen features)
+warm-start quantiles: {'abs': 125.15368843078613, 'sigma': 20.554351732389147, 'head': 11.939570856426865, 'two_sided': [-0.031660796039777506, 26.487251875479828]}
+2000 record-steps, 235573 queries, 1.5s of passes
+
+--- S0 seed 4  (shift at None, gate fired 45.6% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.8961  468.1847       nan      --    nan
+A2_aci_fixed            0.9016  250.2302       nan      --    nan
+A3_aci_decay            0.9017  250.2981       nan      --    nan
+A4_sigma_aci            0.8971  470.1779       nan      --    nan
+A5_sigma_gate           0.8963  468.7185       nan      --    nan
+A6_paid_scale           0.9014  297.8473       nan      --    nan
+A4t_two_sided           0.8996  302.2934       nan      --    nan
+A5t_two_sided_gate      0.8968  301.7348       nan      --    nan
+
+CONF_S0_SEED4_DONE -> results_conf_S0_seed4.json
++ for st in S0 S1 S2 R1
++ echo '===== S1 seed 4 ====='
+===== S1 seed 4 =====
++ timeout 5400 python run_conf_stream.py --stream S1 --seed 4 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s4.pt  device: cuda
+/workspace/job/run_conf_stream.py:397: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  m.load_state_dict(torch.load(ckpt, map_location=device))
+calibration (cached): a=2.5000 b=0.1116
+/workspace/job/run_conf_stream.py:495: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  head.load_state_dict(torch.load(cached, map_location=device))
+[A6] loaded post-hoc head /workspace/job/posthoc_head_seed4.pt
+warm-start quantiles: {'abs': 125.15368843078613, 'sigma': 20.554351732389147, 'head': 11.939570856426865, 'two_sided': [-0.031660796039777506, 26.487251875479828]}
+2000 record-steps, 352508 queries, 1.4s of passes
+
+--- S1 seed 4  (shift at 1000, gate fired 50.2% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.9273  552.4444  637.3893      --   1.46   <- OUT OF BAND
+A2_aci_fixed            0.9014  250.2342  250.2154       0   1.00
+A3_aci_decay            0.9015  250.2982  250.2974       0   1.00
+A4_sigma_aci            0.9260  545.7508  622.7047      --   1.41   <- OUT OF BAND
+A5_sigma_gate           0.9242  539.5303  611.3866      --   1.40   <- OUT OF BAND
+A6_paid_scale           0.9012  297.8968  298.0828       0   1.01
+A4t_two_sided           0.9163  354.1201  406.4436       0   1.43
+A5t_two_sided_gate      0.9134  351.9769  402.6272       0   1.42
+
+CONF_S1_SEED4_DONE -> results_conf_S1_seed4.json
++ for st in S0 S1 S2 R1
++ echo '===== S2 seed 4 ====='
+===== S2 seed 4 =====
++ timeout 5400 python run_conf_stream.py --stream S2 --seed 4 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s4.pt  device: cuda
+/workspace/job/run_conf_stream.py:397: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  m.load_state_dict(torch.load(ckpt, map_location=device))
+calibration (cached): a=2.5000 b=0.1116
+/workspace/job/run_conf_stream.py:495: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  head.load_state_dict(torch.load(cached, map_location=device))
+[A6] loaded post-hoc head /workspace/job/posthoc_head_seed4.pt
+warm-start quantiles: {'abs': 125.15368843078613, 'sigma': 20.554351732389147, 'head': 11.939570856426865, 'two_sided': [-0.031660796039777506, 26.487251875479828]}
+2000 record-steps, 236009 queries, 1.4s of passes
+
+--- S2 seed 4  (shift at 1000, gate fired 48.8% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.8966  497.4642  524.1439       0   1.20
+A2_aci_fixed            0.9014  250.2318  250.2106       0   1.00
+A3_aci_decay            0.9015  250.2999  250.2990       0   1.00
+A4_sigma_aci            0.8973  499.0567  526.6736       0   1.21
+A5_sigma_gate           0.8960  496.3582  523.1065       0   1.20
+A6_paid_scale           0.8967  300.4007  302.5923       0   1.04
+A4t_two_sided           0.8986  321.2107  338.6982       0   1.21
+A5t_two_sided_gate      0.8974  320.5491  338.0065       0   1.21
+
+CONF_S2_SEED4_DONE -> results_conf_S2_seed4.json
++ for st in S0 S1 S2 R1
++ echo '===== R1 seed 4 ====='
+===== R1 seed 4 =====
++ timeout 5400 python run_conf_stream.py --stream R1 --seed 4 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s4.pt  device: cuda
+/workspace/job/run_conf_stream.py:397: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  m.load_state_dict(torch.load(ckpt, map_location=device))
+calibration (cached): a=2.5000 b=0.1116
+/workspace/job/run_conf_stream.py:495: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  head.load_state_dict(torch.load(cached, map_location=device))
+[A6] loaded post-hoc head /workspace/job/posthoc_head_seed4.pt
+warm-start quantiles: {'abs': 125.15368843078613, 'sigma': 20.554351732389147, 'head': 11.939570856426865, 'two_sided': [-0.031660796039777506, 26.487251875479828]}
+set-b records: 3383
+2000 record-steps, 229051 queries, 1.4s of passes
+
+--- R1 seed 4  (shift at 1000, gate fired 40.4% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.9468  241.1783   14.8572      --   0.94   <- OUT OF BAND
+A2_aci_fixed            0.9511  249.2384  248.2237      --   1.00   <- OUT OF BAND
+A3_aci_decay            0.9511  250.2706  250.2422      --   1.00   <- OUT OF BAND
+A4_sigma_aci            0.9471  241.5069   14.2170      --   0.95   <- OUT OF BAND
+A5_sigma_gate           0.9468  240.8254   13.9769      --   0.94   <- OUT OF BAND
+A6_paid_scale           0.9511  154.3698   11.0288      --   1.00   <- OUT OF BAND
+A4t_two_sided           0.8840  155.8226    9.8486     399   0.95
+A5t_two_sided_gate      0.8843  155.5576    9.7885     391   0.94
+
+CONF_R1_SEED4_DONE -> results_conf_R1_seed4.json
++ echo '########## GATES ##########'
+########## GATES ##########
++ python run_conf_stream.py --score-gates --pilot-dir /workspace/job
+
+================ PROTOCOL_CONF GATES ================
+G1_scale                fail  (0/5 seeds)
+G2_gate                 fail
+G3_do_no_harm           fail  (0/5 seeds)
+G4_real_shift           fail  (0/5 seeds)
+G5_free_vs_paid         (report only)
+-----------------------------------------------------
+VERDICT: KILL
+ACTION : G1 and/or G3 failed. Write the negative result into the levy memory file next to BEV and REC; do not fill the draft's pending numbers.
+=====================================================
+GATES_DONE -> GATES_CONF.json
++ tar czf conf_results.tgz results_conf_R1_seed0.json results_conf_R1_seed1.json results_conf_R1_seed2.json results_conf_R1_seed3.json results_conf_R1_seed4.json results_conf_S0_seed0.json results_conf_S0_seed1.json results_conf_S0_seed2.json results_conf_S0_seed3.json results_conf_S0_seed4.json results_conf_S1_seed0.json results_conf_S1_seed1.json results_conf_S1_seed2.json results_conf_S1_seed3.json results_conf_S1_seed4.json results_conf_S2_seed0.json results_conf_S2_seed1.json results_conf_S2_seed2.json results_conf_S2_seed3.json results_conf_S2_seed4.json GATES_CONF.json conf_calib_physio_seed0.json conf_calib_physio_seed1.json conf_calib_physio_seed2.json conf_calib_physio_seed3.json conf_calib_physio_seed4.json posthoc_head_seed1.pt posthoc_head_seed2.pt posthoc_head_seed3.pt posthoc_head_seed4.pt
++ ls -la conf_results.tgz
+-rw-r--r-- 1 root root 844470 Aug 18 19:59 conf_results.tgz
++ date
+Tue Aug 18 19:59:14 UTC 2026
++ echo '########## JOB COMPLETE ##########'
+########## JOB COMPLETE ##########
+[19:59:39] upload job.sh 906B sha 47227f7d52684d7f
+[19:59:44] upload payload.tgz 15416500B sha f2b71303152a66ec
++ date
+Tue Aug 18 19:59:49 UTC 2026
++ nvidia-smi --query-gpu=name,memory.used --format=csv,noheader
+NVIDIA GeForce RTX 3090, 1 MiB
++ cd /workspace/job
++ rm -f results_conf_R1_seed0.json results_conf_R1_seed1.json results_conf_R1_seed2.json results_conf_R1_seed3.json results_conf_R1_seed4.json results_conf_S0_seed0.json results_conf_S0_seed1.json results_conf_S0_seed2.json results_conf_S0_seed3.json results_conf_S0_seed4.json results_conf_S1_seed0.json results_conf_S1_seed1.json results_conf_S1_seed2.json results_conf_S1_seed3.json results_conf_S1_seed4.json results_conf_S2_seed0.json results_conf_S2_seed1.json results_conf_S2_seed2.json results_conf_S2_seed3.json results_conf_S2_seed4.json GATES_CONF.json conf_calib_physio_seed0.json conf_calib_physio_seed1.json conf_calib_physio_seed2.json conf_calib_physio_seed3.json conf_calib_physio_seed4.json conf_results.tgz
++ tar xzf payload.tgz
++ python -W ignore run_conf_stream.py --selftest
+PROTOCOL_CONF selftest (synthetic stream, no data, no torch)
+constants fingerprint 98534f563ba0
+
+1. shift-free, informative sigmahat  (the G1 comparison in clean conditions)
+    A1_static_cp           cov 0.9024  w   4.328  recov None
+    A2_aci_fixed           cov 0.9002  w   4.371  recov None
+    A3_aci_decay           cov 0.9003  w   4.372  recov None
+    A4_sigma_aci           cov 0.9001  w   4.291  recov None
+    A5_sigma_gate          cov 0.9001  w   4.291  recov None
+    A6_paid_scale          cov 0.9000  w   5.246  recov None
+    A4t_two_sided          cov 0.9002  w   4.293  recov None
+    A5t_two_sided_gate     cov 0.9002  w   4.293  recov None
+  [ok ] A2 converges to nominal coverage  0.9002
+  [ok ] A4 converges to nominal coverage  0.9001
+  [ok ] A4 narrower than A2 at matched coverage (the G1 mechanism)  4.291 vs 4.371 (0.982x)
+  [ok ] A6 (paid but noisier) no better than A4  5.246 vs 4.291
+
+2. abrupt shift, scale tracks only part of it  (the G2 comparison)
+    A1_static_cp           cov 0.7808  w   4.760  recov None   OUT OF BAND
+    A2_aci_fixed           cov 0.8533  w   5.561  recov None   OUT OF BAND
+    A3_aci_decay           cov 0.7892  w   4.436  recov None   OUT OF BAND
+    A4_sigma_aci           cov 0.8682  w   6.079  recov 894   OUT OF BAND
+    A5_sigma_gate          cov 0.8825  w   6.382  recov 691
+    A6_paid_scale          cov 0.8667  w   7.220  recov None   OUT OF BAND
+    A4t_two_sided          cov 0.8487  w   5.710  recov None   OUT OF BAND
+    A5t_two_sided_gate     cov 0.8650  w   5.992  recov None   OUT OF BAND
+    gate: rho_T 0.601  D>=1 0.015  D_mean 0.092  weight-dev 0.183
+  [ok ] A1 static CP loses coverage after the shift  post 0.6584
+  [ok ] D_t jumps at the shift point  1.284 halvings
+    recovery (censored): A2 1000 A3 1000 A4 894 A5 691
+  [ok ] A5 (gated) actually recovers  691
+  [ok ] the gate does not slow recovery down  A5 691 vs A4 894
+  [ok ] A5 recovers faster than the fixed-score baselines (the G2 shape)  A5 691 vs min(A2,A3) 1000
+  [ok ] A3 (decay) is the sluggish arm a late shift is supposed to expose  0.6770 vs 0.8060
+  [ok ] A4/A5 loop cost is within 5x of A2 (no extra passes)
+
+3. do-no-harm: an uninformative scale must degrade to ACI, not below
+    A2 w 4.350   A4 w 4.666   A5 w 4.665
+  [ok ] A4 still hits nominal coverage with an uninformative scale  0.9012
+  [ok ] a pure-noise scale costs width but does not blow up (G3 is a real test)  1.073x  <- see NOTE on Remark 1
+  [ok ] gate stays quiet in halvings on a shift-free stream  D>=1 on 0.00% of steps (rho_T as registered: 50.0%)
+
+4. two-sided variant against a mean shift
+    radius  A4  cov 0.8331 w 6.629
+    2-sided A4t cov 0.8440 w 5.347
+  [ok ] two-sided narrower than the radius form under a mean shift  0.807x
+  [ok ] two-sided tracks a mean shift better than the radius form  0.8440 vs 0.8331
+
+5. mechanics
+  [ok ] D_t is clipped to [0, D_max]
+  [ok ] conformal quantile = ceil((n+1)(1-a))/n order statistic  91.0
+  [ok ] rolling() masks the first W-1 entries
+  [ok ] recovery_time finds the first sustained re-entry  296 steps
+  [ok ] recovery_time returns None when coverage never settles
+  [ok ] an arm already inside the band recovers at tau=0
+  [ok ] recovery_time is undefined before the rolling window fills  shift_at must exceed WINDOW; the registered shift_at=T/2=1000 does
+  [ok ] gate is arm-independent (same D for the same stream)
+
+SELFTEST PASSED
++ echo '########## STREAMS ##########'
+########## STREAMS ##########
++ for s in 0 1 2 3 4
++ for st in S0 S1 S2 R1
++ echo '===== S0 seed 0 ====='
+===== S0 seed 0 =====
++ timeout 5400 python -W ignore run_conf_stream.py --stream S0 --seed 0 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s0.pt  device: cuda
+calibration (fresh):  a=3.2500 b=0.0700  val MAE 0.3193
+[A6] loaded post-hoc head /workspace/job/posthoc_head.pt
+val MAE: stream path 0.3186 vs InterpolationDataset 0.3193 (0.998x)
+warm-start quantiles: {'abs': 0.7004170119762421, 'sigma': 1.9858503523537507, 'head': 0.690760081509641, 'two_sided': [-1.9243785505099738, 2.0545532959779567]}
+2000 record-steps, 236538 queries, 1.5s of passes
+
+--- S0 seed 0  (shift at None, gate fired 46.0% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.9076    1.4269       nan      --    nan
+A2_aci_fixed            0.9005    1.3826       nan      --    nan
+A3_aci_decay            0.9020    1.3924       nan      --    nan
+A4_sigma_aci            0.9019    1.3859       nan      --    nan
+A5_sigma_gate           0.8962    1.3494       nan      --    nan
+A6_paid_scale           0.9005    1.4454       nan      --    nan
+A4t_two_sided           0.9031    1.3999       nan      --    nan
+A5t_two_sided_gate      0.8984    1.3673       nan      --    nan
+
+CONF_S0_SEED0_DONE -> results_conf_S0_seed0.json
++ for st in S0 S1 S2 R1
++ echo '===== S1 seed 0 ====='
+===== S1 seed 0 =====
++ timeout 5400 python -W ignore run_conf_stream.py --stream S1 --seed 0 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s0.pt  device: cuda
+calibration (cached): a=3.2500 b=0.0700
+[A6] loaded post-hoc head /workspace/job/posthoc_head.pt
+val MAE: stream path 0.3186 vs InterpolationDataset 0.3193 (0.998x)
+warm-start quantiles: {'abs': 0.7004170119762421, 'sigma': 1.9858503523537507, 'head': 0.690760081509641, 'two_sided': [-1.9243785505099738, 2.0545532959779567]}
+2000 record-steps, 354733 queries, 1.5s of passes
+
+--- S1 seed 0  (shift at 1000, gate fired 49.9% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.9178    1.6392    1.8501      --   1.34
+A2_aci_fixed            0.8977    1.4722    1.5592       0   1.16
+A3_aci_decay            0.8869    1.4010    1.4083       0   1.02
+A4_sigma_aci            0.9062    1.5342    1.6710       0   1.28
+A5_sigma_gate           0.8986    1.4786    1.5919       0   1.25
+A6_paid_scale           0.8979    1.5369    1.6312     255   1.19
+A4t_two_sided           0.9098    1.5691    1.7266       0   1.30
+A5t_two_sided_gate      0.9034    1.5174    1.6471       0   1.27
+
+CONF_S1_SEED0_DONE -> results_conf_S1_seed0.json
++ for st in S0 S1 S2 R1
++ echo '===== S2 seed 0 ====='
+===== S2 seed 0 =====
++ timeout 5400 python -W ignore run_conf_stream.py --stream S2 --seed 0 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s0.pt  device: cuda
+calibration (cached): a=3.2500 b=0.0700
+[A6] loaded post-hoc head /workspace/job/posthoc_head.pt
+val MAE: stream path 0.3186 vs InterpolationDataset 0.3193 (0.998x)
+warm-start quantiles: {'abs': 0.7004170119762421, 'sigma': 1.9858503523537507, 'head': 0.690760081509641, 'two_sided': [-1.9243785505099738, 2.0545532959779567]}
+2000 record-steps, 235985 queries, 1.4s of passes
+
+--- S2 seed 0  (shift at 1000, gate fired 51.4% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.8910    1.7145    2.0009       0   1.45
+A2_aci_fixed            0.8902    1.7155    2.0555     368   1.59
+A3_aci_decay            0.8379    1.4345    1.4706      --   1.09   <- OUT OF BAND
+A4_sigma_aci            0.8957    1.7475    2.1015       0   1.58
+A5_sigma_gate           0.8905    1.7107    2.0626     368   1.58
+A6_paid_scale           0.8917    1.7782    2.1133     357   1.57
+A4t_two_sided           0.8941    1.7362    2.0632       0   1.53
+A5t_two_sided_gate      0.8903    1.7050    2.0254     417   1.52
+
+CONF_S2_SEED0_DONE -> results_conf_S2_seed0.json
++ for st in S0 S1 S2 R1
++ echo '===== R1 seed 0 ====='
+===== R1 seed 0 =====
++ timeout 5400 python -W ignore run_conf_stream.py --stream R1 --seed 0 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s0.pt  device: cuda
+calibration (cached): a=3.2500 b=0.0700
+[A6] loaded post-hoc head /workspace/job/posthoc_head.pt
+val MAE: stream path 0.3186 vs InterpolationDataset 0.3193 (0.998x)
+warm-start quantiles: {'abs': 0.7004170119762421, 'sigma': 1.9858503523537507, 'head': 0.690760081509641, 'two_sided': [-1.9243785505099738, 2.0545532959779567]}
+set-b records: 3383
+2000 record-steps, 228999 queries, 1.4s of passes
+
+--- R1 seed 0  (shift at 1000, gate fired 44.3% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.9094    1.4667    1.5049       0   1.13
+A2_aci_fixed            0.9003    1.3912    1.3973       0   1.03
+A3_aci_decay            0.9005    1.3937    1.3938       0   1.00
+A4_sigma_aci            0.9028    1.4177    1.4380       0   1.11
+A5_sigma_gate           0.8952    1.3670    1.3688       0   1.10
+A6_paid_scale           0.9003    1.4636    1.4847       0   1.07
+A4t_two_sided           0.9043    1.4349    1.4581       0   1.12
+A5t_two_sided_gate      0.8984    1.3925    1.3973       0   1.10
+
+CONF_R1_SEED0_DONE -> results_conf_R1_seed0.json
++ for s in 0 1 2 3 4
++ for st in S0 S1 S2 R1
++ echo '===== S0 seed 1 ====='
+===== S0 seed 1 =====
++ timeout 5400 python -W ignore run_conf_stream.py --stream S0 --seed 1 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s1.pt  device: cuda
+calibration (fresh):  a=2.7500 b=0.0925  val MAE 0.3169
+[A6] loaded post-hoc head /workspace/job/posthoc_head_seed1.pt
+val MAE: stream path 0.3243 vs InterpolationDataset 0.3169 (1.023x)
+warm-start quantiles: {'abs': 0.7051343619823456, 'sigma': 2.04712415523734, 'head': 1.327140471552544, 'two_sided': [-1.9742598512516185, 2.1187922630348197]}
+2000 record-steps, 235657 queries, 1.5s of passes
+
+--- S0 seed 1  (shift at None, gate fired 44.1% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.9085    1.4259       nan      --    nan
+A2_aci_fixed            0.9002    1.3724       nan      --    nan
+A3_aci_decay            0.9036    1.3952       nan      --    nan
+A4_sigma_aci            0.9017    1.3794       nan      --    nan
+A5_sigma_gate           0.8990    1.3609       nan      --    nan
+A6_paid_scale           0.9001    1.3721       nan      --    nan
+A4t_two_sided           0.9030    1.3918       nan      --    nan
+A5t_two_sided_gate      0.9008    1.3762       nan      --    nan
+
+CONF_S0_SEED1_DONE -> results_conf_S0_seed1.json
++ for st in S0 S1 S2 R1
++ echo '===== S1 seed 1 ====='
+===== S1 seed 1 =====
++ timeout 5400 python -W ignore run_conf_stream.py --stream S1 --seed 1 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s1.pt  device: cuda
+calibration (cached): a=2.7500 b=0.0925
+[A6] loaded post-hoc head /workspace/job/posthoc_head_seed1.pt
+val MAE: stream path 0.3243 vs InterpolationDataset 0.3169 (1.023x)
+warm-start quantiles: {'abs': 0.7051343619823456, 'sigma': 2.04712415523734, 'head': 1.327140471552544, 'two_sided': [-1.9742598512516185, 2.1187922630348197]}
+2000 record-steps, 353372 queries, 1.5s of passes
+
+--- S1 seed 1  (shift at 1000, gate fired 48.5% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.9169    1.6182    1.8107       0   1.29
+A2_aci_fixed            0.8974    1.4637    1.5607     157   1.17
+A3_aci_decay            0.8882    1.4042    1.4106      --   1.02
+A4_sigma_aci            0.9056    1.5222    1.6599       0   1.27
+A5_sigma_gate           0.9010    1.4871    1.6046       0   1.25
+A6_paid_scale           0.8952    1.4654    1.5635     182   1.20
+A4t_two_sided           0.9088    1.5506    1.7019       0   1.27
+A5t_two_sided_gate      0.9048    1.5193    1.6507       0   1.26
+
+CONF_S1_SEED1_DONE -> results_conf_S1_seed1.json
++ for st in S0 S1 S2 R1
++ echo '===== S2 seed 1 ====='
+===== S2 seed 1 =====
++ timeout 5400 python -W ignore run_conf_stream.py --stream S2 --seed 1 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s1.pt  device: cuda
+calibration (cached): a=2.7500 b=0.0925
+[A6] loaded post-hoc head /workspace/job/posthoc_head_seed1.pt
+val MAE: stream path 0.3243 vs InterpolationDataset 0.3169 (1.023x)
+warm-start quantiles: {'abs': 0.7051343619823456, 'sigma': 2.04712415523734, 'head': 1.327140471552544, 'two_sided': [-1.9742598512516185, 2.1187922630348197]}
+2000 record-steps, 235304 queries, 1.5s of passes
+
+--- S2 seed 1  (shift at 1000, gate fired 50.5% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.8969    1.5977    1.7698       0   1.29
+A2_aci_fixed            0.8928    1.6381    1.8897     437   1.45
+A3_aci_decay            0.8632    1.4238    1.4448      --   1.05   <- OUT OF BAND
+A4_sigma_aci            0.8977    1.6068    1.8127       0   1.36
+A5_sigma_gate           0.8953    1.5900    1.7987       0   1.37
+A6_paid_scale           0.8907    1.5892    1.7916     629   1.39
+A4t_two_sided           0.8975    1.5980    1.7863       0   1.32
+A5t_two_sided_gate      0.8957    1.5815    1.7670       0   1.32
+
+CONF_S2_SEED1_DONE -> results_conf_S2_seed1.json
++ for st in S0 S1 S2 R1
++ echo '===== R1 seed 1 ====='
+===== R1 seed 1 =====
++ timeout 5400 python -W ignore run_conf_stream.py --stream R1 --seed 1 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s1.pt  device: cuda
+calibration (cached): a=2.7500 b=0.0925
+[A6] loaded post-hoc head /workspace/job/posthoc_head_seed1.pt
+val MAE: stream path 0.3243 vs InterpolationDataset 0.3169 (1.023x)
+warm-start quantiles: {'abs': 0.7051343619823456, 'sigma': 2.04712415523734, 'head': 1.327140471552544, 'two_sided': [-1.9742598512516185, 2.1187922630348197]}
+set-b records: 3383
+2000 record-steps, 228020 queries, 1.5s of passes
+
+--- R1 seed 1  (shift at 1000, gate fired 43.0% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.9088    1.4431    1.4606       0   1.09
+A2_aci_fixed            0.8997    1.3824    1.3981       0   1.06
+A3_aci_decay            0.9016    1.3957    1.3936       0   1.00
+A4_sigma_aci            0.9015    1.3921    1.3997       0   1.08
+A5_sigma_gate           0.8976    1.3661    1.3625       0   1.05
+A6_paid_scale           0.8995    1.3842    1.4011       0   1.08
+A4t_two_sided           0.9030    1.4052    1.4111       0   1.07
+A5t_two_sided_gate      0.8998    1.3834    1.3790       0   1.05
+
+CONF_R1_SEED1_DONE -> results_conf_R1_seed1.json
++ for s in 0 1 2 3 4
++ for st in S0 S1 S2 R1
++ echo '===== S0 seed 2 ====='
+===== S0 seed 2 =====
++ timeout 5400 python -W ignore run_conf_stream.py --stream S0 --seed 2 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s2.pt  device: cuda
+calibration (fresh):  a=3.2500 b=0.0634  val MAE 0.3169
+[A6] loaded post-hoc head /workspace/job/posthoc_head_seed2.pt
+val MAE: stream path 0.3193 vs InterpolationDataset 0.3169 (1.008x)
+warm-start quantiles: {'abs': 0.7050497978925705, 'sigma': 2.0112589334132154, 'head': 1.2790006566333478, 'two_sided': [-1.9270064072242417, 2.0994189590840775]}
+2000 record-steps, 235550 queries, 1.5s of passes
+
+--- S0 seed 2  (shift at None, gate fired 49.6% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.9080    1.4338       nan      --    nan
+A2_aci_fixed            0.8999    1.3885       nan      --    nan
+A3_aci_decay            0.9019    1.4018       nan      --    nan
+A4_sigma_aci            0.9019    1.3909       nan      --    nan
+A5_sigma_gate           0.8963    1.3530       nan      --    nan
+A6_paid_scale           0.8998    1.3871       nan      --    nan
+A4t_two_sided           0.9032    1.4044       nan      --    nan
+A5t_two_sided_gate      0.8984    1.3723       nan      --    nan
+
+CONF_S0_SEED2_DONE -> results_conf_S0_seed2.json
++ for st in S0 S1 S2 R1
++ echo '===== S1 seed 2 ====='
+===== S1 seed 2 =====
++ timeout 5400 python -W ignore run_conf_stream.py --stream S1 --seed 2 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s2.pt  device: cuda
+calibration (cached): a=3.2500 b=0.0634
+[A6] loaded post-hoc head /workspace/job/posthoc_head_seed2.pt
+val MAE: stream path 0.3193 vs InterpolationDataset 0.3169 (1.008x)
+warm-start quantiles: {'abs': 0.7050497978925705, 'sigma': 2.0112589334132154, 'head': 1.2790006566333478, 'two_sided': [-1.9270064072242417, 2.0994189590840775]}
+2000 record-steps, 353709 queries, 1.5s of passes
+
+--- S1 seed 2  (shift at 1000, gate fired 53.8% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.9188    1.6503    1.8631      --   1.38
+A2_aci_fixed            0.8975    1.4734    1.5589       0   1.16
+A3_aci_decay            0.8879    1.4098    1.4162      --   1.02
+A4_sigma_aci            0.9069    1.5402    1.6763       0   1.27
+A5_sigma_gate           0.8993    1.4818    1.5964       0   1.25
+A6_paid_scale           0.8950    1.4698    1.5518     303   1.18
+A4t_two_sided           0.9106    1.5753    1.7333       0   1.28
+A5t_two_sided_gate      0.9039    1.5231    1.6563       0   1.26
+
+CONF_S1_SEED2_DONE -> results_conf_S1_seed2.json
++ for st in S0 S1 S2 R1
++ echo '===== S2 seed 2 ====='
+===== S2 seed 2 =====
++ timeout 5400 python -W ignore run_conf_stream.py --stream S2 --seed 2 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s2.pt  device: cuda
+calibration (cached): a=3.2500 b=0.0634
+[A6] loaded post-hoc head /workspace/job/posthoc_head_seed2.pt
+val MAE: stream path 0.3193 vs InterpolationDataset 0.3169 (1.008x)
+warm-start quantiles: {'abs': 0.7050497978925705, 'sigma': 2.0112589334132154, 'head': 1.2790006566333478, 'two_sided': [-1.9270064072242417, 2.0994189590840775]}
+2000 record-steps, 236018 queries, 1.5s of passes
+
+--- S2 seed 2  (shift at 1000, gate fired 49.8% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.8944    1.6727    1.9084       0   1.41
+A2_aci_fixed            0.8900    1.7122    2.0389     506   1.59
+A3_aci_decay            0.8485    1.4320    1.4613      --   1.07   <- OUT OF BAND
+A4_sigma_aci            0.8964    1.6927    1.9879     504   1.54
+A5_sigma_gate           0.8896    1.6412    1.9192     508   1.50
+A6_paid_scale           0.8908    1.7022    2.0240     632   1.59
+A4t_two_sided           0.8948    1.6846    1.9555       0   1.50
+A5t_two_sided_gate      0.8901    1.6446    1.8996     688   1.46
+
+CONF_S2_SEED2_DONE -> results_conf_S2_seed2.json
++ for st in S0 S1 S2 R1
++ echo '===== R1 seed 2 ====='
+===== R1 seed 2 =====
++ timeout 5400 python -W ignore run_conf_stream.py --stream R1 --seed 2 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s2.pt  device: cuda
+calibration (cached): a=3.2500 b=0.0634
+[A6] loaded post-hoc head /workspace/job/posthoc_head_seed2.pt
+val MAE: stream path 0.3193 vs InterpolationDataset 0.3169 (1.008x)
+warm-start quantiles: {'abs': 0.7050497978925705, 'sigma': 2.0112589334132154, 'head': 1.2790006566333478, 'two_sided': [-1.9270064072242417, 2.0994189590840775]}
+set-b records: 3383
+2000 record-steps, 229229 queries, 1.5s of passes
+
+--- R1 seed 2  (shift at 1000, gate fired 48.0% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.9092    1.4645    1.4915       0   1.12
+A2_aci_fixed            0.8998    1.3934    1.3989       0   1.02
+A3_aci_decay            0.9012    1.4025    1.4016       0   1.00
+A4_sigma_aci            0.9027    1.4147    1.4253       0   1.08
+A5_sigma_gate           0.8961    1.3706    1.3740       0   1.07
+A6_paid_scale           0.8995    1.3948    1.4018       0   1.05
+A4t_two_sided           0.9042    1.4308    1.4442       0   1.09
+A5t_two_sided_gate      0.8989    1.3938    1.3977       0   1.08
+
+CONF_R1_SEED2_DONE -> results_conf_R1_seed2.json
++ for s in 0 1 2 3 4
++ for st in S0 S1 S2 R1
++ echo '===== S0 seed 3 ====='
+===== S0 seed 3 =====
++ timeout 5400 python -W ignore run_conf_stream.py --stream S0 --seed 3 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s3.pt  device: cuda
+calibration (fresh):  a=2.0000 b=0.1783  val MAE 0.3200
+[A6] loaded post-hoc head /workspace/job/posthoc_head_seed3.pt
+val MAE: stream path 0.3210 vs InterpolationDataset 0.3200 (1.003x)
+warm-start quantiles: {'abs': 0.7075014114379883, 'sigma': 1.9446327770763117, 'head': 1.395249264193863, 'two_sided': [-1.8942021327770358, 2.0058948268804597]}
+2000 record-steps, 235896 queries, 1.4s of passes
+
+--- S0 seed 3  (shift at None, gate fired 44.1% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.9076    1.4275       nan      --    nan
+A2_aci_fixed            0.9005    1.3781       nan      --    nan
+A3_aci_decay            0.9040    1.4020       nan      --    nan
+A4_sigma_aci            0.9019    1.3872       nan      --    nan
+A5_sigma_gate           0.8988    1.3659       nan      --    nan
+A6_paid_scale           0.8999    1.3675       nan      --    nan
+A4t_two_sided           0.9034    1.4005       nan      --    nan
+A5t_two_sided_gate      0.9006    1.3817       nan      --    nan
+
+CONF_S0_SEED3_DONE -> results_conf_S0_seed3.json
++ for st in S0 S1 S2 R1
++ echo '===== S1 seed 3 ====='
+===== S1 seed 3 =====
++ timeout 5400 python -W ignore run_conf_stream.py --stream S1 --seed 3 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s3.pt  device: cuda
+calibration (cached): a=2.0000 b=0.1783
+[A6] loaded post-hoc head /workspace/job/posthoc_head_seed3.pt
+val MAE: stream path 0.3210 vs InterpolationDataset 0.3200 (1.003x)
+warm-start quantiles: {'abs': 0.7075014114379883, 'sigma': 1.9446327770763117, 'head': 1.395249264193863, 'two_sided': [-1.8942021327770358, 2.0058948268804597]}
+2000 record-steps, 353610 queries, 1.4s of passes
+
+--- S1 seed 3  (shift at 1000, gate fired 48.0% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.9096    1.5628    1.6980       0   1.21
+A2_aci_fixed            0.8978    1.4695    1.5615     233   1.16
+A3_aci_decay            0.8887    1.4106    1.4168      --   1.02
+A4_sigma_aci            0.9026    1.5077    1.6223       0   1.20
+A5_sigma_gate           0.8989    1.4793    1.5838       0   1.19
+A6_paid_scale           0.8944    1.4541    1.5437     264   1.19
+A4t_two_sided           0.9045    1.5255    1.6416       0   1.20
+A5t_two_sided_gate      0.9012    1.5007    1.6052       0   1.19
+
+CONF_S1_SEED3_DONE -> results_conf_S1_seed3.json
++ for st in S0 S1 S2 R1
++ echo '===== S2 seed 3 ====='
+===== S2 seed 3 =====
++ timeout 5400 python -W ignore run_conf_stream.py --stream S2 --seed 3 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s3.pt  device: cuda
+calibration (cached): a=2.0000 b=0.1783
+[A6] loaded post-hoc head /workspace/job/posthoc_head_seed3.pt
+val MAE: stream path 0.3210 vs InterpolationDataset 0.3200 (1.003x)
+warm-start quantiles: {'abs': 0.7075014114379883, 'sigma': 1.9446327770763117, 'head': 1.395249264193863, 'two_sided': [-1.8942021327770358, 2.0058948268804597]}
+2000 record-steps, 236185 queries, 1.4s of passes
+
+--- S2 seed 3  (shift at 1000, gate fired 50.0% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.8968    1.5844    1.7401       0   1.25
+A2_aci_fixed            0.8944    1.5925    1.7899     373   1.35
+A3_aci_decay            0.8650    1.4279    1.4479      --   1.05   <- OUT OF BAND
+A4_sigma_aci            0.8979    1.5925    1.7818       0   1.32
+A5_sigma_gate           0.8951    1.5718    1.7598       0   1.31
+A6_paid_scale           0.8823    1.5196    1.6669     563   1.36
+A4t_two_sided           0.8972    1.5894    1.7645       0   1.29
+A5t_two_sided_gate      0.8947    1.5732    1.7462       0   1.29
+
+CONF_S2_SEED3_DONE -> results_conf_S2_seed3.json
++ for st in S0 S1 S2 R1
++ echo '===== R1 seed 3 ====='
+===== R1 seed 3 =====
++ timeout 5400 python -W ignore run_conf_stream.py --stream R1 --seed 3 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s3.pt  device: cuda
+calibration (cached): a=2.0000 b=0.1783
+[A6] loaded post-hoc head /workspace/job/posthoc_head_seed3.pt
+val MAE: stream path 0.3210 vs InterpolationDataset 0.3200 (1.003x)
+warm-start quantiles: {'abs': 0.7075014114379883, 'sigma': 1.9446327770763117, 'head': 1.395249264193863, 'two_sided': [-1.8942021327770358, 2.0058948268804597]}
+set-b records: 3383
+2000 record-steps, 229264 queries, 1.5s of passes
+
+--- R1 seed 3  (shift at 1000, gate fired 42.7% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.9068    1.4516    1.4754       0   1.11
+A2_aci_fixed            0.9000    1.3976    1.4179       0   1.06
+A3_aci_decay            0.9009    1.4036    1.4027       0   1.00
+A4_sigma_aci            0.9017    1.4120    1.4308       0   1.11
+A5_sigma_gate           0.8978    1.3862    1.3976       0   1.11
+A6_paid_scale           0.8996    1.3887    1.4128       0   1.18
+A4t_two_sided           0.9028    1.4258    1.4422       0   1.10
+A5t_two_sided_gate      0.8997    1.4044    1.4126       0   1.09
+
+CONF_R1_SEED3_DONE -> results_conf_R1_seed3.json
++ for s in 0 1 2 3 4
++ for st in S0 S1 S2 R1
++ echo '===== S0 seed 4 ====='
+===== S0 seed 4 =====
++ timeout 5400 python -W ignore run_conf_stream.py --stream S0 --seed 4 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s4.pt  device: cuda
+calibration (fresh):  a=2.5000 b=0.1116  val MAE 0.3110
+[A6] loaded post-hoc head /workspace/job/posthoc_head_seed4.pt
+val MAE: stream path 0.3104 vs InterpolationDataset 0.3110 (0.998x)
+warm-start quantiles: {'abs': 0.687919020652771, 'sigma': 2.0067551932522223, 'head': 1.3730094347162616, 'two_sided': [-1.955026531852983, 2.0561421074523647]}
+2000 record-steps, 235573 queries, 1.5s of passes
+
+--- S0 seed 4  (shift at None, gate fired 46.3% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.9061    1.3843       nan      --    nan
+A2_aci_fixed            0.9001    1.3592       nan      --    nan
+A3_aci_decay            0.9017    1.3696       nan      --    nan
+A4_sigma_aci            0.9014    1.3522       nan      --    nan
+A5_sigma_gate           0.8985    1.3330       nan      --    nan
+A6_paid_scale           0.8999    1.3658       nan      --    nan
+A4t_two_sided           0.9023    1.3615       nan      --    nan
+A5t_two_sided_gate      0.8997    1.3438       nan      --    nan
+
+CONF_S0_SEED4_DONE -> results_conf_S0_seed4.json
++ for st in S0 S1 S2 R1
++ echo '===== S1 seed 4 ====='
+===== S1 seed 4 =====
++ timeout 5400 python -W ignore run_conf_stream.py --stream S1 --seed 4 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s4.pt  device: cuda
+calibration (cached): a=2.5000 b=0.1116
+[A6] loaded post-hoc head /workspace/job/posthoc_head_seed4.pt
+val MAE: stream path 0.3104 vs InterpolationDataset 0.3110 (0.998x)
+warm-start quantiles: {'abs': 0.687919020652771, 'sigma': 2.0067551932522223, 'head': 1.3730094347162616, 'two_sided': [-1.955026531852983, 2.0561421074523647]}
+2000 record-steps, 352508 queries, 1.5s of passes
+
+--- S1 seed 4  (shift at 1000, gate fired 50.1% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.9124    1.5601    1.7381       0   1.29
+A2_aci_fixed            0.8974    1.4546    1.5496     216   1.17
+A3_aci_decay            0.8855    1.3789    1.3869      --   1.02
+A4_sigma_aci            0.9043    1.4934    1.6297       0   1.26
+A5_sigma_gate           0.8997    1.4600    1.5790       0   1.23
+A6_paid_scale           0.8938    1.4630    1.5563     477   1.20
+A4t_two_sided           0.9065    1.5145    1.6622       0   1.27
+A5t_two_sided_gate      0.9024    1.4838    1.6139       0   1.24
+
+CONF_S1_SEED4_DONE -> results_conf_S1_seed4.json
++ for st in S0 S1 S2 R1
++ echo '===== S2 seed 4 ====='
+===== S2 seed 4 =====
++ timeout 5400 python -W ignore run_conf_stream.py --stream S2 --seed 4 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s4.pt  device: cuda
+calibration (cached): a=2.5000 b=0.1116
+[A6] loaded post-hoc head /workspace/job/posthoc_head_seed4.pt
+val MAE: stream path 0.3104 vs InterpolationDataset 0.3110 (0.998x)
+warm-start quantiles: {'abs': 0.687919020652771, 'sigma': 2.0067551932522223, 'head': 1.3730094347162616, 'two_sided': [-1.955026531852983, 2.0561421074523647]}
+2000 record-steps, 236009 queries, 1.4s of passes
+
+--- S2 seed 4  (shift at 1000, gate fired 48.8% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.8806    1.6068    1.8325       0   1.40
+A2_aci_fixed            0.8898    1.7112    2.0665     538   1.62
+A3_aci_decay            0.8299    1.4067    1.4470      --   1.10   <- OUT OF BAND
+A4_sigma_aci            0.8930    1.6799    2.0038       0   1.60
+A5_sigma_gate           0.8898    1.6574    1.9809       0   1.59
+A6_paid_scale           0.8888    1.7501    2.1355     570   1.70
+A4t_two_sided           0.8900    1.6517    1.9388       0   1.53
+A5t_two_sided_gate      0.8882    1.6362    1.9218       0   1.53
+
+CONF_S2_SEED4_DONE -> results_conf_S2_seed4.json
++ for st in S0 S1 S2 R1
++ echo '===== R1 seed 4 ====='
+===== R1 seed 4 =====
++ timeout 5400 python -W ignore run_conf_stream.py --stream R1 --seed 4 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s4.pt  device: cuda
+calibration (cached): a=2.5000 b=0.1116
+[A6] loaded post-hoc head /workspace/job/posthoc_head_seed4.pt
+val MAE: stream path 0.3104 vs InterpolationDataset 0.3110 (0.998x)
+warm-start quantiles: {'abs': 0.687919020652771, 'sigma': 2.0067551932522223, 'head': 1.3730094347162616, 'two_sided': [-1.955026531852983, 2.0561421074523647]}
+set-b records: 3383
+2000 record-steps, 229051 queries, 1.5s of passes
+
+--- R1 seed 4  (shift at 1000, gate fired 43.3% of steps) ---
+arm                        cov     width    w_post   recov   infl
+-----------------------------------------------------------------
+A1_static_cp            0.9067    1.4163    1.4505       0   1.10
+A2_aci_fixed            0.8999    1.3697    1.3798       0   1.03
+A3_aci_decay            0.8999    1.3706    1.3703       0   1.00
+A4_sigma_aci            0.9020    1.3821    1.4071       0   1.10
+A5_sigma_gate           0.8965    1.3460    1.3512       0   1.07
+A6_paid_scale           0.8995    1.3858    1.4018       0   1.12
+A4t_two_sided           0.9030    1.3923    1.4179       0   1.09
+A5t_two_sided_gate      0.8986    1.3625    1.3713       0   1.08
+
+CONF_R1_SEED4_DONE -> results_conf_R1_seed4.json
++ echo '########## GATES ##########'
+########## GATES ##########
++ python -W ignore run_conf_stream.py --score-gates --pilot-dir /workspace/job
+
+================ PROTOCOL_CONF GATES ================
+G1_scale                fail  (0/5 seeds)
+G2_gate                 fail
+G3_do_no_harm           PASS  (5/5 seeds)
+G4_real_shift           fail  (0/5 seeds)
+G5_free_vs_paid         (report only)
+-----------------------------------------------------
+VERDICT: KILL
+ACTION : G1 and/or G3 failed. Write the negative result into the levy memory file next to BEV and REC; do not fill the draft's pending numbers.
+=====================================================
+GATES_DONE -> GATES_CONF.json
++ tar czf conf_results.tgz results_conf_R1_seed0.json results_conf_R1_seed1.json results_conf_R1_seed2.json results_conf_R1_seed3.json results_conf_R1_seed4.json results_conf_S0_seed0.json results_conf_S0_seed1.json results_conf_S0_seed2.json results_conf_S0_seed3.json results_conf_S0_seed4.json results_conf_S1_seed0.json results_conf_S1_seed1.json results_conf_S1_seed2.json results_conf_S1_seed3.json results_conf_S1_seed4.json results_conf_S2_seed0.json results_conf_S2_seed1.json results_conf_S2_seed2.json results_conf_S2_seed3.json results_conf_S2_seed4.json GATES_CONF.json conf_calib_physio_seed0.json conf_calib_physio_seed1.json conf_calib_physio_seed2.json conf_calib_physio_seed3.json conf_calib_physio_seed4.json
++ ls -la conf_results.tgz
+-rw-r--r-- 1 root root 605805 Aug 18 20:02 conf_results.tgz
++ date
+Tue Aug 18 20:02:51 UTC 2026
++ echo '########## JOB COMPLETE ##########'
+########## JOB COMPLETE ##########

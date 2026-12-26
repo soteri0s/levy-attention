@@ -1,0 +1,43 @@
+\begin{table}[t]
+\centering\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\caption{USHCN interpolation in the sparse regime ($30\%$ masking), same protocol, five seeds. L\'evy MAE $0.3005{\scriptstyle\pm0.0168}$.}
+\label{tab:unified_ushcn}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Signal} & \textbf{Passes} & $\Delta$\textbf{MAE} & \textbf{Spearman} $\rho\uparrow$ & \textbf{AUSE}$\downarrow$ & \textbf{CRPS}$\downarrow$ & \textbf{cov@90 (G)} & \textbf{width@90 (C)}$\downarrow$ \\
+\midrule
+\multicolumn{8}{@{}l}{\emph{Data-only heuristics (no model)}}\\
+time gap, same variable & 0 & -- & $0.009{\scriptstyle\pm0.008}$ & $0.729{\scriptstyle\pm0.027}$ & $0.247{\scriptstyle\pm0.017}$ & $0.855{\scriptstyle\pm0.002}$ & $1.29{\scriptstyle\pm0.08}$ \\
+windowed density & 0 & -- & $0.031{\scriptstyle\pm0.013}$ & $0.700{\scriptstyle\pm0.015}$ & $0.247{\scriptstyle\pm0.017}$ & $0.855{\scriptstyle\pm0.002}$ & $1.29{\scriptstyle\pm0.08}$ \\
+\midrule\multicolumn{8}{@{}l}{\emph{L\'evy model, free signals (one deterministic pass)}}\\
+$1/\Lambda_q$ (evidence only) & 1 & -- & $0.372{\scriptstyle\pm0.258}$ & $0.486{\scriptstyle\pm0.222}$ & $0.243{\scriptstyle\pm0.019}$ & $0.858{\scriptstyle\pm0.011}$ & $1.11{\scriptstyle\pm0.15}$ \\
+$\sighat(q)$ (combined, head mean) & 1 & -- & $0.433{\scriptstyle\pm0.257}$ & $0.404{\scriptstyle\pm0.155}$ & $0.239{\scriptstyle\pm0.021}$ & $0.863{\scriptstyle\pm0.015}$ & $1.09{\scriptstyle\pm0.13}$ \\
+$\tr\SigV(q)$ (disagreement) & 1 & -- & $0.493{\scriptstyle\pm0.161}$ & $0.341{\scriptstyle\pm0.063}$ & $0.237{\scriptstyle\pm0.020}$ & $0.856{\scriptstyle\pm0.020}$ & $1.15{\scriptstyle\pm0.21}$ \\
+$\Dg(q)$ (projected disagreement) & 1 & -- & $0.630{\scriptstyle\pm0.017}$ & $0.256{\scriptstyle\pm0.012}$ & $0.237{\scriptstyle\pm0.016}$ & $0.870{\scriptstyle\pm0.016}$ & $0.82{\scriptstyle\pm0.05}$ \\
+$\sqrt{a\Dg{+}b/\Lambda_q{+}c}$, fitted (\cref{eq:scale_dg}) & 1 & -- & $0.630{\scriptstyle\pm0.017}$ & $0.256{\scriptstyle\pm0.012}$ & $0.230{\scriptstyle\pm0.017}$ & $0.888{\scriptstyle\pm0.038}$ & $0.85{\scriptstyle\pm0.06}$ \\
+$\sigg(q)$ (projected deviation) & 1 & -- & $0.620{\scriptstyle\pm0.014}$ & $0.268{\scriptstyle\pm0.011}$ & $0.233{\scriptstyle\pm0.018}$ & $0.864{\scriptstyle\pm0.032}$ & $0.88{\scriptstyle\pm0.05}$ \\
+$K$-draw spread ($K{=}8$) & $1{+}8$ & -- & $0.423{\scriptstyle\pm0.251}$ & $0.412{\scriptstyle\pm0.151}$ & $0.240{\scriptstyle\pm0.020}$ & $0.860{\scriptstyle\pm0.011}$ & $1.11{\scriptstyle\pm0.13}$ \\
+\midrule\multicolumn{8}{@{}l}{\emph{L\'evy model, frozen-model baselines}}\\
+DDU-style feature density & 1 & -- & $0.482{\scriptstyle\pm0.072}$ & $0.387{\scriptstyle\pm0.083}$ & $0.239{\scriptstyle\pm0.016}$ & $0.850{\scriptstyle\pm0.012}$ & $1.14{\scriptstyle\pm0.05}$ \\
+last-layer Laplace & 1 & -- & $0.370{\scriptstyle\pm0.077}$ & $0.517{\scriptstyle\pm0.089}$ & $0.242{\scriptstyle\pm0.015}$ & $0.860{\scriptstyle\pm0.003}$ & $1.09{\scriptstyle\pm0.11}$ \\
+MC dropout (20 passes) & 20 & -- & $0.283{\scriptstyle\pm0.032}$ & $0.560{\scriptstyle\pm0.036}$ & $0.243{\scriptstyle\pm0.016}$ & $0.859{\scriptstyle\pm0.006}$ & $1.08{\scriptstyle\pm0.02}$ \\
+post-hoc variance head (labels) & 1 & -- & $0.651{\scriptstyle\pm0.033}$ & $0.199{\scriptstyle\pm0.020}$ & $0.232{\scriptstyle\pm0.015}$ & $0.838{\scriptstyle\pm0.004}$ & $1.12{\scriptstyle\pm0.06}$ \\
+\midrule\multicolumn{8}{@{}l}{\emph{Cosine-softmax control (the paper's matched control), own predictions}}\\
+value dispersion $D$ & 1 & $+0.6{\scriptstyle\pm1.3}\%$ & $0.371{\scriptstyle\pm0.195}$ & $0.390{\scriptstyle\pm0.121}$ & $0.244{\scriptstyle\pm0.016}$ & $0.832{\scriptstyle\pm0.035}$ & $2.58{\scriptstyle\pm2.82}$ \\
+$\sqrt{D/Z}$ (transplanted $\sighat$) & 1 & $+0.6{\scriptstyle\pm1.3}\%$ & $0.365{\scriptstyle\pm0.212}$ & $0.397{\scriptstyle\pm0.101}$ & $0.242{\scriptstyle\pm0.015}$ & $0.830{\scriptstyle\pm0.031}$ & $2.04{\scriptstyle\pm1.26}$ \\
+$\sqrt{D\sum_i\alpha_i^2}$ (Kish) & 1 & $+0.6{\scriptstyle\pm1.3}\%$ & $0.352{\scriptstyle\pm0.144}$ & $0.407{\scriptstyle\pm0.111}$ & $0.244{\scriptstyle\pm0.015}$ & $0.839{\scriptstyle\pm0.019}$ & $1.32{\scriptstyle\pm0.12}$ \\
+$\Dg$ (projected disagreement) & 1 & $+0.8{\scriptstyle\pm1.2}\%$ & $0.626{\scriptstyle\pm0.016}$ & $0.264{\scriptstyle\pm0.004}$ & $0.241{\scriptstyle\pm0.018}$ & $0.859{\scriptstyle\pm0.014}$ & $0.91{\scriptstyle\pm0.06}$ \\
+$\sigg$ (projected, $1/Z_h$ in $\varphi$) & 1 & $+0.8{\scriptstyle\pm1.2}\%$ & $0.629{\scriptstyle\pm0.022}$ & $0.265{\scriptstyle\pm0.014}$ & $0.234{\scriptstyle\pm0.019}$ & $0.857{\scriptstyle\pm0.014}$ & $0.98{\scriptstyle\pm0.08}$ \\
+\midrule\multicolumn{8}{@{}l}{\emph{Dot-product softmax control (standard attention), own predictions}}\\
+value dispersion $D$ & 1 & $+3.3{\scriptstyle\pm2.4}\%$ & $0.421{\scriptstyle\pm0.136}$ & $0.453{\scriptstyle\pm0.162}$ & $0.246{\scriptstyle\pm0.018}$ & $0.850{\scriptstyle\pm0.019}$ & $1.36{\scriptstyle\pm0.28}$ \\
+$\sqrt{D/Z}$ (transplanted $\sighat$) & 1 & $+3.3{\scriptstyle\pm2.4}\%$ & $0.338{\scriptstyle\pm0.182}$ & $0.585{\scriptstyle\pm0.201}$ & $0.249{\scriptstyle\pm0.019}$ & $0.859{\scriptstyle\pm0.010}$ & $1.23{\scriptstyle\pm0.07}$ \\
+$\Dg$ (projected disagreement) & 1 & $+3.9{\scriptstyle\pm1.7}\%$ & $0.611{\scriptstyle\pm0.008}$ & $0.278{\scriptstyle\pm0.020}$ & $0.247{\scriptstyle\pm0.018}$ & $0.859{\scriptstyle\pm0.016}$ & $0.89{\scriptstyle\pm0.08}$ \\
+\midrule\multicolumn{8}{@{}l}{\emph{Estimators that change the model or fit on labelled targets, own predictions}}\\
+deep ensemble ($5\times$ models) & 5 & $-0.6{\scriptstyle\pm0.7}\%$ & $0.563{\scriptstyle\pm0.036}$ & $0.313{\scriptstyle\pm0.031}$ & $0.234{\scriptstyle\pm0.016}$ & $0.850{\scriptstyle\pm0.010}$ & $1.02{\scriptstyle\pm0.05}$ \\
+Gaussian-NLL head & 1 & $+6.6{\scriptstyle\pm2.0}\%$ & $0.663{\scriptstyle\pm0.030}$ & $0.180{\scriptstyle\pm0.011}$ & $0.252{\scriptstyle\pm0.023}$ & $0.845{\scriptstyle\pm0.006}$ & $1.19{\scriptstyle\pm0.07}$ \\
+$\beta$-NLL head ($\beta{=}0.5$) & 1 & $+7.4{\scriptstyle\pm4.6}\%$ & $0.640{\scriptstyle\pm0.080}$ & $0.192{\scriptstyle\pm0.041}$ & $0.247{\scriptstyle\pm0.010}$ & $0.844{\scriptstyle\pm0.010}$ & $1.23{\scriptstyle\pm0.06}$ \\
+TNP-D, natively probabilistic & 1 & $+7.4{\scriptstyle\pm1.9}\%$ & $0.623{\scriptstyle\pm0.037}$ & $0.209{\scriptstyle\pm0.018}$ & $0.258{\scriptstyle\pm0.022}$ & $0.840{\scriptstyle\pm0.007}$ & $1.28{\scriptstyle\pm0.05}$ \\
+\bottomrule
+\end{tabular}
+\end{table}

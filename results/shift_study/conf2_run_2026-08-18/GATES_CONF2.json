@@ -1,0 +1,361 @@
+{
+  "protocol": "PROTOCOL_CONF2",
+  "fingerprint": "0377d9e15701",
+  "streams_found": {
+    "C0": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "C1": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "C2": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "C4": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  "gates": {
+    "G1p_transient_matched_width": {
+      "rule": "C1 and C2: excess_debt(B_sigma) <= 0.5 x frontier(width), >=4/5 seeds each",
+      "per_stream": {
+        "C1": {
+          "n_ok": 5,
+          "pass": true,
+          "per_seed": {
+            "0": {
+              "scorable": true,
+              "debt": 0.27011266707194254,
+              "debt_frontier": 2.49700447398318,
+              "ratio": 0.10817468285952381,
+              "ok": true
+            },
+            "1": {
+              "scorable": true,
+              "debt": 0.0,
+              "debt_frontier": 1.0083603459428743,
+              "ratio": 0.0,
+              "ok": true
+            },
+            "2": {
+              "scorable": true,
+              "debt": 0.11413706632722037,
+              "debt_frontier": 2.5269046269738995,
+              "ratio": 0.045168727425975504,
+              "ok": true
+            },
+            "3": {
+              "scorable": true,
+              "debt": 0.3744814303849874,
+              "debt_frontier": 2.630640558835918,
+              "ratio": 0.14235370511838333,
+              "ok": true
+            },
+            "4": {
+              "scorable": true,
+              "debt": 0.11761764822786588,
+              "debt_frontier": 4.150248177517693,
+              "ratio": 0.02833990720482991,
+              "ok": true
+            }
+          }
+        },
+        "C2": {
+          "n_ok": 3,
+          "pass": false,
+          "per_seed": {
+            "0": {
+              "scorable": true,
+              "debt": 2.265541365495032,
+              "debt_frontier": 8.172286498367402,
+              "ratio": 0.2772224598278125,
+              "ok": true
+            },
+            "1": {
+              "scorable": true,
+              "debt": 0.1314632950734338,
+              "debt_frontier": 18.961111338187692,
+              "ratio": 0.006933311699334132,
+              "ok": true
+            },
+            "2": {
+              "scorable": true,
+              "debt": 20.521574308048365,
+              "debt_frontier": 22.393961682720054,
+              "ratio": 0.9163887390181396,
+              "ok": false
+            },
+            "3": {
+              "scorable": false,
+              "ok": false,
+              "why": "width outside the frontier hull",
+              "debt": 13.71616998877555,
+              "debt_frontier": null
+            },
+            "4": {
+              "scorable": true,
+              "debt": 1.7133727981575788,
+              "debt_frontier": 7.003399621468834,
+              "ratio": 0.2446487264421205,
+              "ok": true
+            }
+          }
+        }
+      },
+      "pass": false
+    },
+    "G2p_second_dataset": {
+      "rule": "C3 (USHCN): same frontier test, >=4/5 seeds",
+      "pass": false,
+      "n_ok": 0
+    },
+    "G3p_do_no_harm": {
+      "rule": "C0: width(B_sigma) <= 1.01 x width(F_a10) and |cov diff| <= 0.01, >=4/5 seeds",
+      "per_seed": {
+        "0": {
+          "width_ratio": 1.023257289025268,
+          "cov_gap": 0.002010763914352065,
+          "ok": false
+        },
+        "1": {
+          "width_ratio": 1.016216157137106,
+          "cov_gap": 0.0019761539736375955,
+          "ok": false
+        },
+        "2": {
+          "width_ratio": 1.0113048131665683,
+          "cov_gap": 0.0011120161490137948,
+          "ok": false
+        },
+        "3": {
+          "width_ratio": 1.012306440402636,
+          "cov_gap": 0.0009307499759435567,
+          "ok": false
+        },
+        "4": {
+          "width_ratio": 1.0126690850329925,
+          "cov_gap": 0.00018500226189444025,
+          "ok": false
+        }
+      },
+      "n_ok": 0,
+      "pass": false
+    },
+    "G4p_new_shift_mode": {
+      "rule": "C4 (context truncation): same frontier test, >=4/5 seeds",
+      "n_ok": 3,
+      "pass": false,
+      "per_seed": {
+        "0": {
+          "scorable": true,
+          "debt": 0.8062739309798487,
+          "debt_frontier": 9.787730998033062,
+          "ratio": 0.08237597979980009,
+          "ok": true
+        },
+        "1": {
+          "scorable": true,
+          "debt": 0.0,
+          "debt_frontier": 8.136970294366172,
+          "ratio": 0.0,
+          "ok": true
+        },
+        "2": {
+          "scorable": true,
+          "debt": 1.0462658287278355,
+          "debt_frontier": 9.099309156979775,
+          "ratio": 0.11498299603605401,
+          "ok": true
+        },
+        "3": {
+          "scorable": true,
+          "debt": 7.348341814463962,
+          "debt_frontier": 12.841125395486877,
+          "ratio": 0.5722506079604673,
+          "ok": false
+        },
+        "4": {
+          "scorable": true,
+          "debt": 8.400559515256994,
+          "debt_frontier": 13.844307450477512,
+          "ratio": 0.6067879917653263,
+          "ok": false
+        }
+      }
+    },
+    "G5p_free_vs_paid": {
+      "rule": "B_paid against the same frontier; report only",
+      "per_stream": {
+        "C0": {
+          "0": {
+            "scorable": false,
+            "ok": false,
+            "why": "frontier excess debt 0.805 < D_MIN_EFFECT 1.0",
+            "debt": 1.0946718736745547,
+            "debt_frontier": 0.8052161659146818
+          },
+          "1": {
+            "scorable": false,
+            "ok": false,
+            "why": "frontier excess debt 0.000 < D_MIN_EFFECT 1.0",
+            "debt": 0.0,
+            "debt_frontier": 0.0
+          },
+          "2": {
+            "scorable": false,
+            "ok": false,
+            "why": "width outside the frontier hull",
+            "debt": 1.4465607200956119,
+            "debt_frontier": null
+          },
+          "3": {
+            "scorable": false,
+            "ok": false,
+            "why": "width outside the frontier hull",
+            "debt": 0.0,
+            "debt_frontier": null
+          },
+          "4": {
+            "scorable": true,
+            "debt": 0.0,
+            "debt_frontier": 1.50207481664798,
+            "ratio": 0.0,
+            "ok": true
+          }
+        },
+        "C1": {
+          "0": {
+            "scorable": true,
+            "debt": 5.569060728580952,
+            "debt_frontier": 3.488035615632051,
+            "ratio": 1.596618080280642,
+            "ok": false
+          },
+          "1": {
+            "scorable": true,
+            "debt": 6.158472037971095,
+            "debt_frontier": 2.4072246130193355,
+            "ratio": 2.5583287926948546,
+            "ok": false
+          },
+          "2": {
+            "scorable": false,
+            "ok": false,
+            "why": "width outside the frontier hull",
+            "debt": 10.736985240155299,
+            "debt_frontier": null
+          },
+          "3": {
+            "scorable": false,
+            "ok": false,
+            "why": "width outside the frontier hull",
+            "debt": 8.871684869264222,
+            "debt_frontier": null
+          },
+          "4": {
+            "scorable": true,
+            "debt": 11.028074155335784,
+            "debt_frontier": 6.8540991270514064,
+            "ratio": 1.6089750018074216,
+            "ok": false
+          }
+        },
+        "C2": {
+          "0": {
+            "scorable": true,
+            "debt": 10.09089881755544,
+            "debt_frontier": 7.900982372982551,
+            "ratio": 1.2771701468492473,
+            "ok": false
+          },
+          "1": {
+            "scorable": true,
+            "debt": 19.056658255125754,
+            "debt_frontier": 25.6151140922935,
+            "ratio": 0.7439614825240655,
+            "ok": false
+          },
+          "2": {
+            "scorable": false,
+            "ok": false,
+            "why": "width outside the frontier hull",
+            "debt": 35.04020321020348,
+            "debt_frontier": null
+          },
+          "3": {
+            "scorable": false,
+            "ok": false,
+            "why": "width outside the frontier hull",
+            "debt": 61.510137085127596,
+            "debt_frontier": null
+          },
+          "4": {
+            "scorable": false,
+            "ok": false,
+            "why": "width outside the frontier hull",
+            "debt": 19.823830166237617,
+            "debt_frontier": null
+          }
+        },
+        "C4": {
+          "0": {
+            "scorable": true,
+            "debt": 12.746889788032098,
+            "debt_frontier": 10.584590226464112,
+            "ratio": 1.204287508094711,
+            "ok": false
+          },
+          "1": {
+            "scorable": false,
+            "ok": false,
+            "why": "width outside the frontier hull",
+            "debt": 21.170052505643522,
+            "debt_frontier": null
+          },
+          "2": {
+            "scorable": false,
+            "ok": false,
+            "why": "width outside the frontier hull",
+            "debt": 26.20043528872131,
+            "debt_frontier": null
+          },
+          "3": {
+            "scorable": false,
+            "ok": false,
+            "why": "width outside the frontier hull",
+            "debt": 31.994494958805458,
+            "debt_frontier": null
+          },
+          "4": {
+            "scorable": false,
+            "ok": false,
+            "why": "width outside the frontier hull",
+            "debt": 22.809123942271714,
+            "debt_frontier": null
+          }
+        }
+      }
+    }
+  },
+  "notes": [
+    "G2' not scorable: C3 missing"
+  ],
+  "verdict": "KILL",
+  "action": "G1' and/or G3' failed. Kill the whole Levy-ACI line: PROTOCOL_CONF's negative stands alone, the chapter closes next to BEV and REC, and no further protocol is written."
+}

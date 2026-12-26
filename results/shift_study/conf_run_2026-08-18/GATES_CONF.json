@@ -1,0 +1,440 @@
+{
+  "fingerprint": "98534f563ba0",
+  "streams_found": {
+    "R1": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "S0": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "S1": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "S2": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  "gates": {
+    "G1_scale": {
+      "rule": "S1: width(A4) <= 0.95*width(A2), both in coverage band, >=4/5 seeds",
+      "per_seed": {
+        "0": {
+          "w_A4": 1.5341929937672285,
+          "w_A2": 1.4722228988970787,
+          "ratio": 1.0420928752817082,
+          "ok": false
+        },
+        "1": {
+          "w_A4": 1.5221811368717515,
+          "w_A2": 1.4637012189903567,
+          "ratio": 1.039953453015318,
+          "ok": false
+        },
+        "2": {
+          "w_A4": 1.5401531095430991,
+          "w_A2": 1.4733943005889611,
+          "ratio": 1.0453095338616774,
+          "ok": false
+        },
+        "3": {
+          "w_A4": 1.507725181189006,
+          "w_A2": 1.469454487646362,
+          "ratio": 1.0260441503050173,
+          "ok": false
+        },
+        "4": {
+          "w_A4": 1.4933785750462194,
+          "w_A2": 1.4545980889464813,
+          "ratio": 1.0266606194483767,
+          "ok": false
+        }
+      },
+      "pass": false,
+      "n_ok": 0
+    },
+    "G2_gate": {
+      "rule": "S1 and S2: recovery(A5) <= 0.6*min(recovery(A2),recovery(A3)), >=4/5 seeds each, A5 in band; recovery right-censored at the post-shift segment length when an arm never re-enters the band, and A5 must itself have recovered (not censored)",
+      "per_stream": {
+        "S1": {
+          "n_ok": 5,
+          "pass": true,
+          "per_seed": {
+            "0": {
+              "recov_A5": 0,
+              "recov_A5_censored": 0,
+              "recov_A2_censored": 0,
+              "recov_A3_censored": 0,
+              "A2_never": false,
+              "A3_never": false,
+              "ok": true
+            },
+            "1": {
+              "recov_A5": 0,
+              "recov_A5_censored": 0,
+              "recov_A2_censored": 157,
+              "recov_A3_censored": 1000,
+              "A2_never": false,
+              "A3_never": true,
+              "ok": true
+            },
+            "2": {
+              "recov_A5": 0,
+              "recov_A5_censored": 0,
+              "recov_A2_censored": 0,
+              "recov_A3_censored": 1000,
+              "A2_never": false,
+              "A3_never": true,
+              "ok": true
+            },
+            "3": {
+              "recov_A5": 0,
+              "recov_A5_censored": 0,
+              "recov_A2_censored": 233,
+              "recov_A3_censored": 1000,
+              "A2_never": false,
+              "A3_never": true,
+              "ok": true
+            },
+            "4": {
+              "recov_A5": 0,
+              "recov_A5_censored": 0,
+              "recov_A2_censored": 216,
+              "recov_A3_censored": 1000,
+              "A2_never": false,
+              "A3_never": true,
+              "ok": true
+            }
+          }
+        },
+        "S2": {
+          "n_ok": 3,
+          "pass": false,
+          "per_seed": {
+            "0": {
+              "recov_A5": 368,
+              "recov_A5_censored": 368,
+              "recov_A2_censored": 368,
+              "recov_A3_censored": 1000,
+              "A2_never": false,
+              "A3_never": true,
+              "ok": false
+            },
+            "1": {
+              "recov_A5": 0,
+              "recov_A5_censored": 0,
+              "recov_A2_censored": 437,
+              "recov_A3_censored": 1000,
+              "A2_never": false,
+              "A3_never": true,
+              "ok": true
+            },
+            "2": {
+              "recov_A5": 508,
+              "recov_A5_censored": 508,
+              "recov_A2_censored": 506,
+              "recov_A3_censored": 1000,
+              "A2_never": false,
+              "A3_never": true,
+              "ok": false
+            },
+            "3": {
+              "recov_A5": 0,
+              "recov_A5_censored": 0,
+              "recov_A2_censored": 373,
+              "recov_A3_censored": 1000,
+              "A2_never": false,
+              "A3_never": true,
+              "ok": true
+            },
+            "4": {
+              "recov_A5": 0,
+              "recov_A5_censored": 0,
+              "recov_A2_censored": 538,
+              "recov_A3_censored": 1000,
+              "A2_never": false,
+              "A3_never": true,
+              "ok": true
+            }
+          }
+        }
+      },
+      "pass": false
+    },
+    "G3_do_no_harm": {
+      "rule": "S0: width(A4),width(A5) <= 1.01*width(A2) and |cov-cov(A2)| <= 0.01",
+      "per_seed": {
+        "0": {
+          "detail": {
+            "A4_sigma_aci": {
+              "width_ratio": 1.0023798667082067,
+              "cov_gap": 0.0013289715446044292,
+              "ok": true
+            },
+            "A5_sigma_gate": {
+              "width_ratio": 0.9759571142954658,
+              "cov_gap": -0.004339831902454794,
+              "ok": true
+            }
+          },
+          "ok": true
+        },
+        "1": {
+          "detail": {
+            "A4_sigma_aci": {
+              "width_ratio": 1.0050900454017577,
+              "cov_gap": 0.0014753239459197598,
+              "ok": true
+            },
+            "A5_sigma_gate": {
+              "width_ratio": 0.9916240535263215,
+              "cov_gap": -0.001187505106690745,
+              "ok": true
+            }
+          },
+          "ok": true
+        },
+        "2": {
+          "detail": {
+            "A4_sigma_aci": {
+              "width_ratio": 1.0017347968997183,
+              "cov_gap": 0.0020026583366198336,
+              "ok": true
+            },
+            "A5_sigma_gate": {
+              "width_ratio": 0.9744089232541547,
+              "cov_gap": -0.003600991172414747,
+              "ok": true
+            }
+          },
+          "ok": true
+        },
+        "3": {
+          "detail": {
+            "A4_sigma_aci": {
+              "width_ratio": 1.006668306909316,
+              "cov_gap": 0.001327146326126849,
+              "ok": true
+            },
+            "A5_sigma_gate": {
+              "width_ratio": 0.9911538938553528,
+              "cov_gap": -0.0017443199131188525,
+              "ok": true
+            }
+          },
+          "ok": true
+        },
+        "4": {
+          "detail": {
+            "A4_sigma_aci": {
+              "width_ratio": 0.9948131910195661,
+              "cov_gap": 0.001294062335667645,
+              "ok": true
+            },
+            "A5_sigma_gate": {
+              "width_ratio": 0.9806698956632256,
+              "cov_gap": -0.001653406658457257,
+              "ok": true
+            }
+          },
+          "ok": true
+        }
+      },
+      "pass": true,
+      "n_ok": 5
+    },
+    "G4_real_shift": {
+      "rule": "R1: min(width(A4),width(A5)) <= 0.98*width(A2), in band",
+      "per_seed": {
+        "0": {
+          "best_arm": "A5_sigma_gate",
+          "w_best": 1.3670428904624072,
+          "w_A2": 1.3912416135080792,
+          "ratio": 0.9826063835276938,
+          "ok": false
+        },
+        "1": {
+          "best_arm": "A5_sigma_gate",
+          "w_best": 1.3660691248210866,
+          "w_A2": 1.3824250257054875,
+          "ratio": 0.9881686886592247,
+          "ok": false
+        },
+        "2": {
+          "best_arm": "A5_sigma_gate",
+          "w_best": 1.3705875055906114,
+          "w_A2": 1.393418732251311,
+          "ratio": 0.9836149564145648,
+          "ok": false
+        },
+        "3": {
+          "best_arm": "A5_sigma_gate",
+          "w_best": 1.3862317049850827,
+          "w_A2": 1.3976099569988572,
+          "ratio": 0.9918587786550924,
+          "ok": false
+        },
+        "4": {
+          "best_arm": "A5_sigma_gate",
+          "w_best": 1.346046357657706,
+          "w_A2": 1.3697111653514158,
+          "ratio": 0.9827227752154314,
+          "ok": false
+        }
+      },
+      "pass": false,
+      "n_ok": 0
+    },
+    "G5_free_vs_paid": {
+      "rule": "report A6 unconditionally; no gate",
+      "per_stream": {
+        "R1": {
+          "0": {
+            "w_A6": 1.4636318120908152,
+            "w_A4": 1.4177217218165337,
+            "cov_A6": 0.9002619995469474,
+            "free_over_paid": 0.9686327600322526
+          },
+          "1": {
+            "w_A6": 1.3841506706377855,
+            "w_A4": 1.3920833123477245,
+            "cov_A6": 0.8994825442697679,
+            "free_over_paid": 1.0057310536188115
+          },
+          "2": {
+            "w_A6": 1.394790952294271,
+            "w_A4": 1.4146624815782274,
+            "cov_A6": 0.8994547581438805,
+            "free_over_paid": 1.0142469588372867
+          },
+          "3": {
+            "w_A6": 1.3886591647318196,
+            "w_A4": 1.4119962972526345,
+            "cov_A6": 0.8995834411302275,
+            "free_over_paid": 1.016805515070591
+          },
+          "4": {
+            "w_A6": 1.3857561619807335,
+            "w_A4": 1.3821018994520822,
+            "cov_A6": 0.8995202755212997,
+            "free_over_paid": 0.9973629830204557
+          }
+        },
+        "S0": {
+          "0": {
+            "w_A6": 1.4454391590329616,
+            "w_A4": 1.3859338117820703,
+            "cov_A6": 0.9004785289967485,
+            "free_over_paid": 0.9588323404143125
+          },
+          "1": {
+            "w_A6": 1.3721061868141684,
+            "w_A4": 1.3794045543383548,
+            "cov_A6": 0.9000526182766992,
+            "free_over_paid": 1.005319098182286
+          },
+          "2": {
+            "w_A6": 1.3871162717640662,
+            "w_A4": 1.390920235625049,
+            "cov_A6": 0.8997531468681709,
+            "free_over_paid": 1.002742354003349
+          },
+          "3": {
+            "w_A6": 1.3674952898445205,
+            "w_A4": 1.3872463203517826,
+            "cov_A6": 0.8998578180330978,
+            "free_over_paid": 1.0144432164804806
+          },
+          "4": {
+            "w_A6": 1.365830475531778,
+            "w_A4": 1.3521861924269911,
+            "cov_A6": 0.8998573246203375,
+            "free_over_paid": 0.9900102660255296
+          }
+        },
+        "S1": {
+          "0": {
+            "w_A6": 1.5368521799462638,
+            "w_A4": 1.5341929937672285,
+            "cov_A6": 0.8978601823435262,
+            "free_over_paid": 0.9982697189659917
+          },
+          "1": {
+            "w_A6": 1.4653591668448664,
+            "w_A4": 1.5221811368717515,
+            "cov_A6": 0.8951785957782923,
+            "free_over_paid": 1.038776820940924
+          },
+          "2": {
+            "w_A6": 1.4697772266103348,
+            "w_A4": 1.5401531095430991,
+            "cov_A6": 0.8950162571524173,
+            "free_over_paid": 1.0478820066460468
+          },
+          "3": {
+            "w_A6": 1.4540890779014808,
+            "w_A4": 1.507725181189006,
+            "cov_A6": 0.8944175490503765,
+            "free_over_paid": 1.0368863944462963
+          },
+          "4": {
+            "w_A6": 1.4630219074676698,
+            "w_A4": 1.4933785750462194,
+            "cov_A6": 0.8937598271542379,
+            "free_over_paid": 1.0207492911921556
+          }
+        },
+        "S2": {
+          "0": {
+            "w_A6": 1.77818247283278,
+            "w_A4": 1.7475211524871228,
+            "cov_A6": 0.8917474297328661,
+            "free_over_paid": 0.9827569325341446
+          },
+          "1": {
+            "w_A6": 1.5892364660924718,
+            "w_A4": 1.6068112261575893,
+            "cov_A6": 0.8907420245036178,
+            "free_over_paid": 1.011058618676382
+          },
+          "2": {
+            "w_A6": 1.7022432368756109,
+            "w_A4": 1.692719895371774,
+            "cov_A6": 0.8908293222884226,
+            "free_over_paid": 0.9944054167480103
+          },
+          "3": {
+            "w_A6": 1.5196193136023999,
+            "w_A4": 1.59251295372627,
+            "cov_A6": 0.8823448540990777,
+            "free_over_paid": 1.0479683559371649
+          },
+          "4": {
+            "w_A6": 1.7501096403942373,
+            "w_A4": 1.679884697316003,
+            "cov_A6": 0.8887847162102357,
+            "free_over_paid": 0.9598739750599767
+          }
+        }
+      }
+    }
+  },
+  "notes": [],
+  "verdict": "KILL",
+  "action": "G1 and/or G3 failed. Write the negative result into the levy memory file next to BEV and REC; do not fill the draft's pending numbers."
+}

@@ -1,0 +1,22 @@
+\begin{table}[t]
+\centering\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Thinning the context (pre-registered sweep; \cref{app:details}). After the $30\%$ targets are drawn exactly as in \cref{tab:unified_phys,tab:unified_ushcn}, a fraction $\rho$ of the remaining context is dropped, in training and at test, and the L\'evy model and its cosine-softmax sibling are retrained; $\rho=0$ is the two tables above. Five seeds, mean$\pm$std. ctx: context observations per test record; $\tilde\Lambda$: median test evidence of the L\'evy model; MAE ratio: control over L\'evy. AUSE and record-level conformal median width at $90\%$ (coverage at least nominal in expectation, \cref{prop:hcp}) of the projected disagreement $\Dg$ on each model's own errors, with the count of seeds in which the L\'evy layer is ahead or narrower; $\rho_S(1/\Lambda)$: Spearman of the evidence factor alone with $|$error$|$; $\sigg\prec\Dg$: seeds in which the projected deviation out-ranks the projected disagreement on the L\'evy model.}
+\label{tab:sparsity}
+\begin{tabular}{@{}lccccccccccc@{}}
+\toprule
+$\rho$ & ctx & $\tilde\Lambda$ & MAE ratio & \multicolumn{3}{c}{AUSE$\downarrow$: L\'evy / control / L\'evy ahead} & \multicolumn{3}{c}{width@90$\downarrow$: L\'evy / control / L\'evy narrower} & $\rho_S(1/\Lambda)$ & $\sigg\prec\Dg$ \\
+\midrule
+\multicolumn{12}{@{}l}{\emph{PhysioNet}}\\
+0.0 & -- & 456 & $0.950{\scriptstyle\pm0.030}$ & $0.396{\scriptstyle\pm0.016}$ & $0.355{\scriptstyle\pm0.006}$ & 0/5 & $1.26{\scriptstyle\pm0.03}$ & $1.16{\scriptstyle\pm0.05}$ & 0/5 & $0.07{\scriptstyle\pm0.03}$ & 5/5 \\
+0.3 & 205 & 389 & $0.961{\scriptstyle\pm0.022}$ & $0.388{\scriptstyle\pm0.008}$ & $0.350{\scriptstyle\pm0.005}$ & 0/5 & $1.37{\scriptstyle\pm0.04}$ & $1.28{\scriptstyle\pm0.05}$ & 0/5 & $0.06{\scriptstyle\pm0.02}$ & 3/5 \\
+0.5 & 146 & 296 & $0.971{\scriptstyle\pm0.013}$ & $0.391{\scriptstyle\pm0.007}$ & $0.353{\scriptstyle\pm0.006}$ & 0/5 & $1.47{\scriptstyle\pm0.04}$ & $1.39{\scriptstyle\pm0.05}$ & 0/5 & $0.06{\scriptstyle\pm0.02}$ & 1/5 \\
+0.7 & 88 & 195 & $0.977{\scriptstyle\pm0.011}$ & $0.402{\scriptstyle\pm0.007}$ & $0.360{\scriptstyle\pm0.007}$ & 0/5 & $1.62{\scriptstyle\pm0.04}$ & $1.56{\scriptstyle\pm0.05}$ & 0/5 & $0.06{\scriptstyle\pm0.03}$ & 0/5 \\
+\multicolumn{12}{@{}l}{\emph{USHCN}}\\
+0.0 & -- & 345 & $1.008{\scriptstyle\pm0.012}$ & $0.256{\scriptstyle\pm0.012}$ & $0.264{\scriptstyle\pm0.004}$ & 4/5 & $0.82{\scriptstyle\pm0.05}$ & $0.91{\scriptstyle\pm0.06}$ & 5/5 & $0.37{\scriptstyle\pm0.26}$ & 0/5 \\
+0.3 & 173 & 347 & $1.004{\scriptstyle\pm0.008}$ & $0.259{\scriptstyle\pm0.005}$ & $0.264{\scriptstyle\pm0.007}$ & 4/5 & $0.85{\scriptstyle\pm0.07}$ & $0.94{\scriptstyle\pm0.08}$ & 5/5 & $0.41{\scriptstyle\pm0.22}$ & 0/5 \\
+0.5 & 123 & 248 & $1.006{\scriptstyle\pm0.010}$ & $0.265{\scriptstyle\pm0.008}$ & $0.263{\scriptstyle\pm0.007}$ & 2/5 & $0.84{\scriptstyle\pm0.07}$ & $0.91{\scriptstyle\pm0.06}$ & 4/5 & $0.43{\scriptstyle\pm0.15}$ & 0/5 \\
+0.7 & 74 & 149 & $0.998{\scriptstyle\pm0.012}$ & $0.275{\scriptstyle\pm0.017}$ & $0.268{\scriptstyle\pm0.009}$ & 1/5 & $0.85{\scriptstyle\pm0.08}$ & $0.92{\scriptstyle\pm0.09}$ & 5/5 & $0.43{\scriptstyle\pm0.15}$ & 0/5 \\
+\bottomrule
+\end{tabular}
+\end{table}

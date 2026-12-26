@@ -1,0 +1,117 @@
+\begin{table}[h]
+\centering\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Ingredients of the log-correlation dilution lemma (\cref{lem:dilution}) on the test queries, five seeds: spreads $s_x,s_z$ of $\log(\text{disagreement})$ and $-\log(\text{evidence})$, their Pearson correlations $r_x,r_z$ with $\log|\text{error}|$, and their mutual correlation $\rho_{xz}$. \emph{Log-Pearson}: the lemma's value for the correlation of the combined log-signal and the measured one; they agree to float precision in every seed, because the lemma is an identity, and so the lemma's sign is always right for this correlation. \emph{Spearman}: the number of seeds in which the lemma's sign (combined worse than disagreement alone) agrees with the observed \emph{Spearman} ordering, which the lemma does not govern; this column is the empirical part.}
+\label{tab:dilution}
+\begin{tabular}{@{}llcccccccc@{}}
+\toprule
+& & & & & & & \multicolumn{2}{c}{log-Pearson (identity)} & Spearman \\
+& pair & $s_x$ & $s_z$ & $r_x$ & $r_z$ & $\rho_{xz}$ & lemma & measured & agrees \\
+\midrule
+PhysioNet & L\'evy $(\tr\SigV,\,1/\Lambda)$ & $0.17{\scriptstyle\pm0.02}$ & $0.38{\scriptstyle\pm0.04}$ & $0.19{\scriptstyle\pm0.05}$ & $0.06{\scriptstyle\pm0.02}$ & $0.21{\scriptstyle\pm0.05}$ & $0.124{\scriptstyle\pm0.021}$ & $0.124{\scriptstyle\pm0.021}$ & 5/5 \\
+PhysioNet & L\'evy $(\Dg,\,1/\Lambda)$ & $0.57{\scriptstyle\pm0.04}$ & $0.38{\scriptstyle\pm0.04}$ & $0.30{\scriptstyle\pm0.03}$ & $0.06{\scriptstyle\pm0.02}$ & $-0.11{\scriptstyle\pm0.06}$ & $0.301{\scriptstyle\pm0.030}$ & $0.301{\scriptstyle\pm0.030}$ & 4/5 \\
+PhysioNet & cosine control $(D,\,1/Z)$ & $0.23{\scriptstyle\pm0.01}$ & $0.36{\scriptstyle\pm0.03}$ & $0.13{\scriptstyle\pm0.01}$ & $0.06{\scriptstyle\pm0.04}$ & $0.36{\scriptstyle\pm0.08}$ & $0.104{\scriptstyle\pm0.038}$ & $0.104{\scriptstyle\pm0.038}$ & 5/5 \\
+USHCN & L\'evy $(\tr\SigV,\,1/\Lambda)$ & $0.46{\scriptstyle\pm0.10}$ & $0.57{\scriptstyle\pm0.07}$ & $0.51{\scriptstyle\pm0.15}$ & $0.37{\scriptstyle\pm0.26}$ & $0.59{\scriptstyle\pm0.34}$ & $0.464{\scriptstyle\pm0.234}$ & $0.464{\scriptstyle\pm0.234}$ & 4/5 \\
+USHCN & L\'evy $(\Dg,\,1/\Lambda)$ & $1.90{\scriptstyle\pm0.24}$ & $0.57{\scriptstyle\pm0.07}$ & $0.68{\scriptstyle\pm0.03}$ & $0.37{\scriptstyle\pm0.26}$ & $0.59{\scriptstyle\pm0.28}$ & $0.661{\scriptstyle\pm0.034}$ & $0.661{\scriptstyle\pm0.034}$ & 4/5 \\
+USHCN & cosine control $(D,\,1/Z)$ & $0.26{\scriptstyle\pm0.07}$ & $0.42{\scriptstyle\pm0.08}$ & $0.38{\scriptstyle\pm0.19}$ & $0.35{\scriptstyle\pm0.22}$ & $0.43{\scriptstyle\pm0.20}$ & $0.418{\scriptstyle\pm0.217}$ & $0.418{\scriptstyle\pm0.217}$ & 3/5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering\scriptsize
+\caption{Thinning identity (\cref{prop:thinning}) on the test sets, five seeds, three thinnings per level: the ratio $\Lambda^{\pi}_q/(\pi\Lambda_q)$ averaged over queries (with its per-query $5$--$95\%$ range), the ratio of $\tr\SigV$ after thinning to before, and the ratio $\sighat^{\pi}\sqrt{\pi}/\sighat$. The evidence scales exactly; the disagreement rises as the field coarsens, so $\sighat$ grows faster than $1/\sqrt{\pi}$.}
+\label{tab:thinning}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+& $\pi$ & mean $\Lambda^{\pi}/(\pi\Lambda)$ & per-query range & $\tr\SigV^{\pi}/\tr\SigV$ & $\sighat^{\pi}\sqrt{\pi}/\sighat$ \\
+\midrule
+PhysioNet & 0.9 & $1.0001{\scriptstyle\pm0.0004}$ & $0.959$--$1.036$ & $1.007{\scriptstyle\pm0.001}$ & $1.005{\scriptstyle\pm0.001}$ \\
+PhysioNet & 0.7 & $0.9982{\scriptstyle\pm0.0007}$ & $0.920$--$1.073$ & $1.025{\scriptstyle\pm0.003}$ & $1.019{\scriptstyle\pm0.002}$ \\
+PhysioNet & 0.5 & $0.9970{\scriptstyle\pm0.0005}$ & $0.879$--$1.114$ & $1.059{\scriptstyle\pm0.007}$ & $1.044{\scriptstyle\pm0.004}$ \\
+PhysioNet & 0.3 & $0.9956{\scriptstyle\pm0.0030}$ & $0.819$--$1.178$ & $1.134{\scriptstyle\pm0.014}$ & $1.097{\scriptstyle\pm0.008}$ \\
+USHCN & 0.9 & $0.9996{\scriptstyle\pm0.0004}$ & $0.969$--$1.026$ & $1.009{\scriptstyle\pm0.001}$ & $1.005{\scriptstyle\pm0.001}$ \\
+USHCN & 0.7 & $0.9976{\scriptstyle\pm0.0012}$ & $0.943$--$1.053$ & $1.033{\scriptstyle\pm0.009}$ & $1.020{\scriptstyle\pm0.004}$ \\
+USHCN & 0.5 & $0.9971{\scriptstyle\pm0.0035}$ & $0.916$--$1.080$ & $1.077{\scriptstyle\pm0.018}$ & $1.046{\scriptstyle\pm0.008}$ \\
+USHCN & 0.3 & $0.9978{\scriptstyle\pm0.0026}$ & $0.875$--$1.125$ & $1.164{\scriptstyle\pm0.032}$ & $1.096{\scriptstyle\pm0.013}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+% ---- REV2 tables ----
+\begin{table}[h]
+\centering\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Four ways to calibrate the same $90\%$ conformal interval, five seeds, split A$\to$B. Cells: test coverage pooled over targets / coverage within a test record averaged over records / median width. \emph{Double use}: scale and quantile on the full validation set (the submitted protocol). \emph{Pooled}: scale on half A, quantile over the pooled targets of half B (the first revision), which treats dependent targets as exchangeable. \emph{Record-weighted}: \cref{eq:conformal}, the procedure every conformal number in the paper now uses; \cref{prop:hcp} guarantees its record-averaged coverage. \emph{One per record}: one target drawn uniformly from each record of half B, then standard split conformal on $K_B$ scores, which carries the same guarantee with fewer scores; mean over $200$ draws, with the across-draw standard deviation of the record-averaged coverage. Only the last two carry a finite-sample guarantee.}
+\label{tab:conformal_procs}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llllll@{}}
+\toprule
+& scale & double use & pooled & record-weighted & one per record \\
+\midrule
+PhysioNet & $\sighat$ & $0.902{\scriptstyle\pm0.004}$ / -- / $1.37{\scriptstyle\pm0.04}$ & $0.904{\scriptstyle\pm0.002}$ / $0.906{\scriptstyle\pm0.002}$ / $1.38{\scriptstyle\pm0.03}$ & $0.904{\scriptstyle\pm0.002}$ / $0.907{\scriptstyle\pm0.002}$ / $1.38{\scriptstyle\pm0.03}$ & $0.907{\scriptstyle\pm0.002}$ ({\scriptsize sd $0.016$}) / $1.39{\scriptstyle\pm0.04}$ \\
+PhysioNet & $\Dg$ & $0.900{\scriptstyle\pm0.003}$ / -- / $1.22{\scriptstyle\pm0.02}$ & $0.901{\scriptstyle\pm0.003}$ / $0.895{\scriptstyle\pm0.003}$ / $1.22{\scriptstyle\pm0.03}$ & $0.909{\scriptstyle\pm0.002}$ / $0.904{\scriptstyle\pm0.003}$ / $1.26{\scriptstyle\pm0.03}$ & $0.905{\scriptstyle\pm0.004}$ ({\scriptsize sd $0.016$}) / $1.28{\scriptstyle\pm0.03}$ \\
+PhysioNet & $\sqrt{\Dg}$ & $0.899{\scriptstyle\pm0.002}$ / -- / $1.27{\scriptstyle\pm0.03}$ & $0.901{\scriptstyle\pm0.003}$ / $0.895{\scriptstyle\pm0.004}$ / $1.28{\scriptstyle\pm0.03}$ & $0.910{\scriptstyle\pm0.005}$ / $0.905{\scriptstyle\pm0.006}$ / $1.34{\scriptstyle\pm0.04}$ & $0.905{\scriptstyle\pm0.007}$ ({\scriptsize sd $0.016$}) / $1.36{\scriptstyle\pm0.05}$ \\
+USHCN & $\sighat$ & $0.901{\scriptstyle\pm0.009}$ / -- / $1.04{\scriptstyle\pm0.12}$ & $0.902{\scriptstyle\pm0.009}$ / $0.904{\scriptstyle\pm0.009}$ / $1.04{\scriptstyle\pm0.12}$ & $0.911{\scriptstyle\pm0.009}$ / $0.913{\scriptstyle\pm0.009}$ / $1.09{\scriptstyle\pm0.13}$ & $0.911{\scriptstyle\pm0.010}$ ({\scriptsize sd $0.029$}) / $1.13{\scriptstyle\pm0.14}$ \\
+USHCN & $\Dg$ & $0.903{\scriptstyle\pm0.007}$ / -- / $0.78{\scriptstyle\pm0.04}$ & $0.903{\scriptstyle\pm0.007}$ / $0.902{\scriptstyle\pm0.007}$ / $0.79{\scriptstyle\pm0.04}$ & $0.913{\scriptstyle\pm0.007}$ / $0.913{\scriptstyle\pm0.007}$ / $0.82{\scriptstyle\pm0.05}$ & $0.910{\scriptstyle\pm0.009}$ ({\scriptsize sd $0.029$}) / $0.84{\scriptstyle\pm0.06}$ \\
+USHCN & $\sqrt{\Dg}$ & $0.905{\scriptstyle\pm0.009}$ / -- / $0.84{\scriptstyle\pm0.09}$ & $0.906{\scriptstyle\pm0.012}$ / $0.906{\scriptstyle\pm0.013}$ / $0.84{\scriptstyle\pm0.09}$ & $0.916{\scriptstyle\pm0.012}$ / $0.916{\scriptstyle\pm0.012}$ / $0.87{\scriptstyle\pm0.10}$ & $0.913{\scriptstyle\pm0.013}$ ({\scriptsize sd $0.028$}) / $0.89{\scriptstyle\pm0.12}$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[h]
+\centering\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{Absolute-error against squared-error sparsification, five seeds: AUSE on $|y-\mu|$ (the metric of \cref{tab:unified_phys,tab:unified_ushcn}) and on $(y-\mu)^2$, the metric \cref{cor:mse} speaks to, computed by the same function on the same rankings. Spearman correlation is the same for both, since squaring preserves the order of $|y-\mu|$.}
+\label{tab:sqause}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+& \multicolumn{2}{c}{PhysioNet} & \multicolumn{2}{c}{USHCN} \\
+signal & AUSE $|e|$ & AUSE $e^2$ & AUSE $|e|$ & AUSE $e^2$ \\
+\midrule
+time gap, same variable & $0.696{\scriptstyle\pm0.025}$ & $1.184{\scriptstyle\pm0.106}$ & $0.729{\scriptstyle\pm0.027}$ & $0.877{\scriptstyle\pm0.118}$ \\
+windowed density & $0.620{\scriptstyle\pm0.023}$ & $0.758{\scriptstyle\pm0.060}$ & $0.700{\scriptstyle\pm0.015}$ & $0.826{\scriptstyle\pm0.123}$ \\
+$1/\Lambda_q$ & $0.612{\scriptstyle\pm0.023}$ & $0.742{\scriptstyle\pm0.056}$ & $0.486{\scriptstyle\pm0.222}$ & $0.803{\scriptstyle\pm0.194}$ \\
+$\sighat$ & $0.537{\scriptstyle\pm0.024}$ & $0.572{\scriptstyle\pm0.068}$ & $0.404{\scriptstyle\pm0.155}$ & $0.583{\scriptstyle\pm0.130}$ \\
+$\tr\SigV$ & $0.437{\scriptstyle\pm0.029}$ & $0.443{\scriptstyle\pm0.054}$ & $0.341{\scriptstyle\pm0.063}$ & $0.502{\scriptstyle\pm0.228}$ \\
+$\Dg$ & $0.396{\scriptstyle\pm0.016}$ & $0.540{\scriptstyle\pm0.071}$ & $0.256{\scriptstyle\pm0.012}$ & $0.450{\scriptstyle\pm0.110}$ \\
+fitted \cref{eq:scale_dg} & $0.391{\scriptstyle\pm0.010}$ & $0.532{\scriptstyle\pm0.070}$ & $0.256{\scriptstyle\pm0.012}$ & $0.450{\scriptstyle\pm0.110}$ \\
+$\sigg$ & $0.389{\scriptstyle\pm0.017}$ & $0.488{\scriptstyle\pm0.063}$ & $0.268{\scriptstyle\pm0.011}$ & $0.473{\scriptstyle\pm0.105}$ \\
+$K$-draw spread & $0.548{\scriptstyle\pm0.022}$ & $0.592{\scriptstyle\pm0.072}$ & $0.412{\scriptstyle\pm0.151}$ & $0.595{\scriptstyle\pm0.136}$ \\
+DDU density & $0.481{\scriptstyle\pm0.042}$ & $0.570{\scriptstyle\pm0.099}$ & $0.387{\scriptstyle\pm0.083}$ & $0.604{\scriptstyle\pm0.249}$ \\
+last-layer Laplace & $0.534{\scriptstyle\pm0.026}$ & $0.605{\scriptstyle\pm0.113}$ & $0.517{\scriptstyle\pm0.089}$ & $0.776{\scriptstyle\pm0.313}$ \\
+MC dropout & $0.484{\scriptstyle\pm0.011}$ & $0.555{\scriptstyle\pm0.065}$ & $0.560{\scriptstyle\pm0.036}$ & $0.746{\scriptstyle\pm0.265}$ \\
+post-hoc head & $0.431{\scriptstyle\pm0.028}$ & $0.428{\scriptstyle\pm0.071}$ & $0.199{\scriptstyle\pm0.020}$ & $0.187{\scriptstyle\pm0.038}$ \\
+cosine: $D$ & $0.466{\scriptstyle\pm0.012}$ & $0.444{\scriptstyle\pm0.018}$ & $0.390{\scriptstyle\pm0.121}$ & $0.370{\scriptstyle\pm0.168}$ \\
+cosine: $\sqrt{D/Z}$ & $0.543{\scriptstyle\pm0.034}$ & $0.569{\scriptstyle\pm0.039}$ & $0.397{\scriptstyle\pm0.101}$ & $0.429{\scriptstyle\pm0.170}$ \\
+cosine: $\Dg$ & $0.355{\scriptstyle\pm0.006}$ & $0.431{\scriptstyle\pm0.053}$ & $0.264{\scriptstyle\pm0.004}$ & $0.467{\scriptstyle\pm0.092}$ \\
+dot: $D$ & $0.542{\scriptstyle\pm0.019}$ & $0.507{\scriptstyle\pm0.041}$ & $0.453{\scriptstyle\pm0.162}$ & $0.712{\scriptstyle\pm0.376}$ \\
+dot: $\Dg$ & $0.404{\scriptstyle\pm0.021}$ & $0.516{\scriptstyle\pm0.051}$ & $0.278{\scriptstyle\pm0.020}$ & $0.488{\scriptstyle\pm0.112}$ \\
+deep ensemble & $0.460{\scriptstyle\pm0.004}$ & $0.479{\scriptstyle\pm0.059}$ & $0.313{\scriptstyle\pm0.031}$ & $0.452{\scriptstyle\pm0.169}$ \\
+Gaussian-NLL head & $0.242{\scriptstyle\pm0.015}$ & $0.236{\scriptstyle\pm0.018}$ & $0.180{\scriptstyle\pm0.011}$ & $0.122{\scriptstyle\pm0.047}$ \\
+$\beta$-NLL head & $0.255{\scriptstyle\pm0.002}$ & $0.255{\scriptstyle\pm0.037}$ & $0.192{\scriptstyle\pm0.041}$ & $0.151{\scriptstyle\pm0.076}$ \\
+TNP-D & $0.251{\scriptstyle\pm0.023}$ & $0.254{\scriptstyle\pm0.030}$ & $0.209{\scriptstyle\pm0.018}$ & $0.155{\scriptstyle\pm0.022}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Location--scale check for the projected disagreement. Test queries in deciles of $\Dg$ (lowest first); within each decile the error is divided by its root mean square, and the table gives the mean absolute standardised error $\kappa$ ($\sqrt{2/\pi}\approx0.80$ for a Gaussian) and its $0.9$-quantile $q_{0.9}$ ($1.64$ for a Gaussian), averaged over five seeds. Under the condition that makes $\Dg$ rank absolute error (\S\ref{sec:transfer}) both are constant across deciles.}
+\label{tab:locscale}
+\begin{tabular}{@{}lllcccccccccc@{}}
+\toprule
+& & & \multicolumn{10}{c}{decile of $\Dg$} \\
+& & & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 \\
+\midrule
+PhysioNet & L\'evy $\Dg$ & $\kappa$ & 0.42 & 0.59 & 0.61 & 0.65 & 0.63 & 0.62 & 0.61 & 0.61 & 0.65 & 0.62 \\
+ & & $q_{0.9}$ & 0.93 & 1.27 & 1.31 & 1.39 & 1.35 & 1.32 & 1.28 & 1.28 & 1.39 & 1.31 \\
+PhysioNet & cosine $\Dg$ & $\kappa$ & 0.44 & 0.57 & 0.55 & 0.64 & 0.57 & 0.62 & 0.59 & 0.62 & 0.65 & 0.60 \\
+ & & $q_{0.9}$ & 1.01 & 1.25 & 1.17 & 1.39 & 1.21 & 1.33 & 1.26 & 1.31 & 1.39 & 1.26 \\
+USHCN & L\'evy $\Dg$ & $\kappa$ & 0.72 & 0.52 & 0.23 & 0.42 & 0.43 & 0.48 & 0.62 & 0.63 & 0.66 & 0.49 \\
+ & & $q_{0.9}$ & 1.42 & 0.97 & 0.42 & 0.44 & 0.49 & 0.68 & 1.14 & 1.22 & 1.34 & 0.92 \\
+USHCN & cosine $\Dg$ & $\kappa$ & 0.57 & 0.36 & 0.28 & 0.40 & 0.46 & 0.46 & 0.53 & 0.59 & 0.62 & 0.53 \\
+ & & $q_{0.9}$ & 1.12 & 0.63 & 0.58 & 0.47 & 0.55 & 0.66 & 0.96 & 1.16 & 1.24 & 1.00 \\
+\bottomrule
+\end{tabular}
+\end{table}

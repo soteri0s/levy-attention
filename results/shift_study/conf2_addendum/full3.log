@@ -1,0 +1,891 @@
+[07:27:40] agent up
+[07:27:59] upload job.sh 1700B sha b24307e3fb6b4717
+[07:27:59] upload job.sh 1700B sha b24307e3fb6b4717
+[07:28:01] upload conf2_run_2026-08-18.tgz 394159B sha af3a699cf6268381
++ date
+Wed Aug 19 07:28:02 UTC 2026
++ nvidia-smi
++ head -8
+Wed Aug 19 07:28:02 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 550.54.15              Driver Version: 550.54.15      CUDA Version: 12.4     |
+|-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
++ python -c '
+import torch,sys
+ok = torch.cuda.is_available()
+print('\''torch'\'',torch.__version__,'\''available'\'',ok)
+sys.exit(0 if ok else 42)
+'
+torch 2.4.1+cu124 available True
++ pip install -q scipy
++ tail -1
+[07:28:13] job killed on request
+[07:28:15] upload payload3.tgz 17971521B sha f0b93b4bbdc167c8
++ date
+Wed Aug 19 07:28:21 UTC 2026
++ nvidia-smi
++ head -8
+Wed Aug 19 07:28:21 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 550.54.15              Driver Version: 550.54.15      CUDA Version: 12.4     |
+|-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
++ python -c '
+import torch,sys
+ok = torch.cuda.is_available()
+print('\''torch'\'',torch.__version__,'\''available'\'',ok)
+sys.exit(0 if ok else 42)
+'
+torch 2.4.1+cu124 available True
++ pip install -q scipy
++ tail -1
+[notice] To update, run: python -m pip install --upgrade pip
++ cd /workspace/job
++ tar xzf payload3.tgz
++ tar xzf conf2_run_2026-08-18.tgz
++ rm -f GATES_CONF2.json
++ python -W ignore run_conf2_stream.py --selftest
+PROTOCOL_CONF2 selftest (synthetic, no data, no torch)
+constants fingerprint 0377d9e15701
+
+1. CALIBRATION OF THE TEST -- a pure-noise scale must NOT beat the frontier
+  noise scale:
+    F_a10        a=0.10 cov 0.8530 w   5.555 excess_debt   76.547
+    F_a08        a=0.08 cov 0.8727 w   6.010 excess_debt   58.834
+    F_a06        a=0.06 cov 0.8928 w   6.611 excess_debt   37.849
+    F_a04        a=0.04 cov 0.9161 w   7.481 excess_debt   15.850
+    F_a02        a=0.02 cov 0.9444 w   9.074 excess_debt    0.238
+    B_sigma      a=0.10 cov 0.8540 w   7.814 excess_debt   74.666
+    B_gate       a=0.10 cov 0.8657 w   8.282 excess_debt   55.324
+    B_paid       a=0.10 cov 0.8534 w   9.065 excess_debt   76.479
+    B_static     a=0.10 cov 0.8092 w   6.461 excess_debt  144.682
+    frontier@7.814 = 12.585   B_sigma = 74.666   ratio = 5.933   monotone=True
+  [ok ] noise-scale seed is scorable (width inside the hull)
+  [ok ] noise scale does NOT beat the frontier by 2x  ratio 5.933 (must exceed 0.5; if it did not, the test would pass on noise)
+
+2. an oracle scale, which anticipates the shift, MUST beat the frontier
+  oracle scale:
+    F_a10        a=0.10 cov 0.8534 w   5.532 excess_debt   76.048
+    F_a08        a=0.08 cov 0.8728 w   5.983 excess_debt   58.619
+    F_a06        a=0.06 cov 0.8930 w   6.584 excess_debt   38.119
+    F_a04        a=0.04 cov 0.9159 w   7.443 excess_debt   16.915
+    F_a02        a=0.02 cov 0.9439 w   9.067 excess_debt    0.150
+    B_sigma      a=0.10 cov 0.9004 w   6.574 excess_debt    0.000
+    B_gate       a=0.10 cov 0.8999 w   6.560 excess_debt    0.000
+    B_paid       a=0.10 cov 0.8998 w   8.099 excess_debt    0.000
+    B_static     a=0.10 cov 0.9030 w   6.632 excess_debt    0.000
+    frontier@6.574 = 38.471   B_sigma = 0.000   ratio = 0.0   monotone=True
+  [ok ] oracle-scale seed is scorable
+  [ok ] oracle scale beats the frontier by >=2x  ratio 0.0
+  [ok ] the test discriminates oracle from noise  0.000 vs 5.933
+
+3. a partially-tracking scale sits between the two
+    partial(0.45) ratio = 0.578
+  [ok ] partial tracking is worse than oracle
+
+4. the frontier itself behaves
+  [ok ] width increases as alpha' decreases  [5.53, 5.98, 6.58, 7.44, 9.07]
+  [ok ] excess debt decreases as width increases  [76.0, 58.6, 38.1, 16.9, 0.2]
+  [ok ] no extrapolation outside the hull
+  [ok ] interpolation at a frontier point returns that point's debt
+
+5. no-shift stream: nobody accrues excess debt
+    excess debts: [0.0, 0.0, 0.0, 0.0, 0.0, 0.898, 0.896, 0.272, 0.813]
+  [ok ] excess debt is ~0 for every arm without a shift  max 0.898
+  [ok ] a stream with no transient is NOT scorable on the frontier  reason: width outside the frontier hull
+  [ok ] do-no-harm: B_sigma width within 1% of F_a10 when the scale is good  0.9593x
+
+6. mechanics
+  [ok ] excess_debt is never negative
+  [ok ] burn-in is respected (pre window starts after it)
+  [ok ] every arm targets its registered alpha
+  [ok ] the arm under test targets the floor
+
+SELFTEST2 PASSED
++ echo '########## DEVIATION-1: USHCN checkpoints ##########'
+########## DEVIATION-1: USHCN checkpoints ##########
++ python -W ignore train_ushcn_base.py --seeds 0 1 2 3 4
+[u0] epoch   1/60  train 0.9985  val 1.3538  *
+[u0] epoch   2/60  train 0.9744  val 1.2285  *
+[u0] epoch   3/60  train 0.7707  val 1.1163  *
+[u0] epoch   4/60  train 0.7221  val 1.0546  *
+[u0] epoch   5/60  train 0.6425  val 1.0441  *
+[u0] epoch   6/60  train 0.6466  val 1.0386  *
+[u0] epoch   7/60  train 0.6923  val 1.0171  *
+[u0] epoch   8/60  train 0.6188  val 0.9967  *
+[u0] epoch   9/60  train 0.5903  val 0.9792  *
+[u0] epoch  10/60  train 0.5976  val 0.9792  *
+[u0] epoch  11/60  train 0.6374  val 0.9577  *
+[u0] epoch  12/60  train 0.6002  val 0.9534  *
+[u0] epoch  13/60  train 0.6138  val 0.9458  *
+[u0] epoch  14/60  train 0.5856  val 0.9157  *
+[u0] epoch  15/60  train 0.5463  val 0.9217
+[u0] epoch  16/60  train 0.6380  val 0.9071  *
+[u0] epoch  17/60  train 0.5573  val 0.9139
+[u0] epoch  18/60  train 0.5450  val 0.9197
+[u0] epoch  19/60  train 0.5824  val 0.9067  *
+[u0] epoch  20/60  train 0.5164  val 0.9016  *
+[u0] epoch  21/60  train 0.4787  val 0.9017
+[u0] epoch  22/60  train 0.5381  val 0.9004  *
+[u0] epoch  23/60  train 0.5268  val 0.8886  *
+[u0] epoch  24/60  train 0.5623  val 0.9053
+[u0] epoch  25/60  train 0.5796  val 0.8787  *
+[u0] epoch  26/60  train 0.4770  val 0.8892
+[u0] epoch  27/60  train 0.5533  val 0.8905
+[u0] epoch  28/60  train 0.5529  val 0.8870
+[u0] epoch  29/60  train 0.5559  val 0.8747  *
+[u0] epoch  30/60  train 0.5259  val 0.8961
+[u0] epoch  31/60  train 0.5269  val 0.8727  *
+[u0] epoch  32/60  train 0.5532  val 0.8853
+[u0] epoch  33/60  train 0.5282  val 0.8897
+[u0] epoch  34/60  train 0.4868  val 0.8922
+[u0] epoch  35/60  train 0.5370  val 0.8834
+[u0] epoch  36/60  train 0.5517  val 0.8915
+[u0] epoch  37/60  train 0.5455  val 0.8830
+[u0] epoch  38/60  train 0.4912  val 0.8781
+[u0] epoch  39/60  train 0.5373  val 0.8720  *
+[u0] epoch  40/60  train 0.4978  val 0.8680  *
+[u0] epoch  41/60  train 0.5183  val 0.8776
+[u0] epoch  42/60  train 0.5693  val 0.8731
+[u0] epoch  43/60  train 0.5436  val 0.8819
+[u0] epoch  44/60  train 0.5462  val 0.8745
+[u0] epoch  45/60  train 0.4665  val 0.8724
+[u0] epoch  46/60  train 0.4926  val 0.8811
+[u0] epoch  47/60  train 0.5273  val 0.8718
+[u0] epoch  48/60  train 0.4505  val 0.8768
+[u0] epoch  49/60  train 0.5428  val 0.8731
+[u0] epoch  50/60  train 0.5442  val 0.8725
+[u0] epoch  51/60  train 0.4993  val 0.8712
+[u0] epoch  52/60  train 0.5105  val 0.8693
+[u0] epoch  53/60  train 0.5007  val 0.8682
+[u0] epoch  54/60  train 0.5240  val 0.8692
+[u0] epoch  55/60  train 0.5626  val 0.8684
+[u0] epoch  56/60  train 0.5244  val 0.8717
+[u0] epoch  57/60  train 0.5030  val 0.8715
+[u0] epoch  58/60  train 0.4736  val 0.8717
+[u0] epoch  59/60  train 0.5379  val 0.8717
+[u0] epoch  60/60  train 0.5625  val 0.8717
+[ushcn seed 0] test MAE 0.33322 vs companion 0.33101 (0.7% gap) OK (0.8 min)
+[u1] epoch   1/60  train 1.0186  val 1.1592  *
+[u1] epoch   2/60  train 0.9973  val 1.0893  *
+[u1] epoch   3/60  train 0.8219  val 0.8993  *
+[u1] epoch   4/60  train 0.7149  val 0.8485  *
+[u1] epoch   5/60  train 0.7447  val 0.8150  *
+[u1] epoch   6/60  train 0.5906  val 0.8035  *
+[u1] epoch   7/60  train 0.6296  val 0.7824  *
+[u1] epoch   8/60  train 0.9786  val 0.7654  *
+[u1] epoch   9/60  train 0.5889  val 0.7582  *
+[u1] epoch  10/60  train 0.5731  val 0.7620
+[u1] epoch  11/60  train 0.6234  val 0.7585
+[u1] epoch  12/60  train 0.5975  val 0.7420  *
+[u1] epoch  13/60  train 0.6064  val 0.7388  *
+[u1] epoch  14/60  train 0.5713  val 0.7354  *
+[u1] epoch  15/60  train 0.5698  val 0.7338  *
+[u1] epoch  16/60  train 0.6118  val 0.7340
+[u1] epoch  17/60  train 0.6063  val 0.7388
+[u1] epoch  18/60  train 0.5306  val 0.7194  *
+[u1] epoch  19/60  train 0.5732  val 0.7267
+[u1] epoch  20/60  train 0.4983  val 0.7120  *
+[u1] epoch  21/60  train 0.5157  val 0.7212
+[u1] epoch  22/60  train 0.5443  val 0.7050  *
+[u1] epoch  23/60  train 0.5427  val 0.7059
+[u1] epoch  24/60  train 0.5316  val 0.7095
+[u1] epoch  25/60  train 0.5318  val 0.7114
+[u1] epoch  26/60  train 0.5570  val 0.7007  *
+[u1] epoch  27/60  train 0.4854  val 0.7128
+[u1] epoch  28/60  train 0.4949  val 0.7101
+[u1] epoch  29/60  train 0.5000  val 0.6975  *
+[u1] epoch  30/60  train 0.5593  val 0.6927  *
+[u1] epoch  31/60  train 0.5858  val 0.6958
+[u1] epoch  32/60  train 0.5223  val 0.7020
+[u1] epoch  33/60  train 0.5655  val 0.6917  *
+[u1] epoch  34/60  train 0.6387  val 0.7027
+[u1] epoch  35/60  train 0.5570  val 0.6948
+[u1] epoch  36/60  train 0.6208  val 0.6974
+[u1] epoch  37/60  train 0.5137  val 0.6978
+[u1] epoch  38/60  train 0.5379  val 0.7002
+[u1] epoch  39/60  train 0.5372  val 0.6902  *
+[u1] epoch  40/60  train 0.5318  val 0.6894  *
+[u1] epoch  41/60  train 0.5420  val 0.6954
+[u1] epoch  42/60  train 0.5631  val 0.6936
+[u1] epoch  43/60  train 0.5115  val 0.6883  *
+[u1] epoch  44/60  train 0.4892  val 0.6922
+[u1] epoch  45/60  train 0.5736  val 0.6957
+[u1] epoch  46/60  train 0.5441  val 0.6942
+[u1] epoch  47/60  train 0.5212  val 0.6944
+[u1] epoch  48/60  train 0.5100  val 0.6862  *
+[u1] epoch  49/60  train 0.5383  val 0.6842  *
+[u1] epoch  50/60  train 0.5335  val 0.6844
+[u1] epoch  51/60  train 0.7070  val 0.6886
+[u1] epoch  52/60  train 0.5105  val 0.6866
+[u1] epoch  53/60  train 0.4757  val 0.6857
+[u1] epoch  54/60  train 0.5071  val 0.6864
+[u1] epoch  55/60  train 0.5361  val 0.6858
+[u1] epoch  56/60  train 0.4721  val 0.6854
+[u1] epoch  57/60  train 0.5550  val 0.6850
+[u1] epoch  58/60  train 0.5432  val 0.6846
+[u1] epoch  59/60  train 0.5052  val 0.6847
+[u1] epoch  60/60  train 0.5093  val 0.6848
+[ushcn seed 1] test MAE 0.29034 vs companion 0.29547 (1.7% gap) OK (0.8 min)
+[u2] epoch   1/60  train 1.1134  val 1.6284  *
+[u2] epoch   2/60  train 1.0003  val 1.5635  *
+[u2] epoch   3/60  train 0.8929  val 1.4735  *
+[u2] epoch   4/60  train 0.7433  val 1.3304  *
+[u2] epoch   5/60  train 0.6972  val 1.2732  *
+[u2] epoch   6/60  train 0.6448  val 1.2431  *
+[u2] epoch   7/60  train 0.5955  val 1.2265  *
+[u2] epoch   8/60  train 0.5824  val 1.1777  *
+[u2] epoch   9/60  train 0.5940  val 1.1501  *
+[u2] epoch  10/60  train 0.5479  val 1.1318  *
+[u2] epoch  11/60  train 0.5717  val 1.1156  *
+[u2] epoch  12/60  train 0.5663  val 1.1131  *
+[u2] epoch  13/60  train 0.5794  val 1.1026  *
+[u2] epoch  14/60  train 0.5380  val 1.0887  *
+[u2] epoch  15/60  train 0.5814  val 1.0725  *
+[u2] epoch  16/60  train 0.5826  val 1.0709  *
+[u2] epoch  17/60  train 0.5658  val 1.0624  *
+[u2] epoch  18/60  train 0.5136  val 1.0650
+[u2] epoch  19/60  train 0.5737  val 1.0526  *
+[u2] epoch  20/60  train 0.5920  val 1.0462  *
+[u2] epoch  21/60  train 0.5826  val 1.0515
+[u2] epoch  22/60  train 0.5742  val 1.0331  *
+[u2] epoch  23/60  train 0.6221  val 1.0400
+[u2] epoch  24/60  train 0.5207  val 1.0386
+[u2] epoch  25/60  train 0.5012  val 1.0252  *
+[u2] epoch  26/60  train 0.5355  val 1.0190  *
+[u2] epoch  27/60  train 0.5738  val 1.0237
+[u2] epoch  28/60  train 0.5552  val 1.0079  *
+[u2] epoch  29/60  train 0.5682  val 1.0078  *
+[u2] epoch  30/60  train 0.5153  val 0.9978  *
+[u2] epoch  31/60  train 0.5410  val 0.9969  *
+[u2] epoch  32/60  train 0.5186  val 0.9934  *
+[u2] epoch  33/60  train 0.5547  val 0.9927  *
+[u2] epoch  34/60  train 0.5624  val 1.0059
+[u2] epoch  35/60  train 0.5336  val 0.9865  *
+[u2] epoch  36/60  train 0.5762  val 0.9838  *
+[u2] epoch  37/60  train 0.5107  val 0.9960
+[u2] epoch  38/60  train 0.5065  val 0.9884
+[u2] epoch  39/60  train 0.5528  val 0.9776  *
+[u2] epoch  40/60  train 0.5531  val 0.9872
+[u2] epoch  41/60  train 0.4835  val 0.9812
+[u2] epoch  42/60  train 0.4939  val 0.9836
+[u2] epoch  43/60  train 0.5420  val 0.9807
+[u2] epoch  44/60  train 0.5229  val 0.9812
+[u2] epoch  45/60  train 0.4903  val 0.9769  *
+[u2] epoch  46/60  train 0.5097  val 0.9786
+[u2] epoch  47/60  train 0.6818  val 0.9799
+[u2] epoch  48/60  train 0.4905  val 0.9779
+[u2] epoch  49/60  train 0.4843  val 0.9749  *
+[u2] epoch  50/60  train 0.4954  val 0.9750
+[u2] epoch  51/60  train 0.5327  val 0.9739  *
+[u2] epoch  52/60  train 0.5490  val 0.9727  *
+[u2] epoch  53/60  train 0.5220  val 0.9732
+[u2] epoch  54/60  train 0.5694  val 0.9730
+[u2] epoch  55/60  train 0.5206  val 0.9721  *
+[u2] epoch  56/60  train 0.4983  val 0.9714  *
+[u2] epoch  57/60  train 0.5198  val 0.9719
+[u2] epoch  58/60  train 0.5286  val 0.9721
+[u2] epoch  59/60  train 0.5190  val 0.9723
+[u2] epoch  60/60  train 0.5269  val 0.9724
+[ushcn seed 2] test MAE 0.30296 vs companion 0.30231 (0.2% gap) OK (0.8 min)
+[u3] epoch   1/60  train 0.9753  val 0.7883  *
+[u3] epoch   2/60  train 0.9190  val 0.6869  *
+[u3] epoch   3/60  train 0.7553  val 0.5413  *
+[u3] epoch   4/60  train 0.7034  val 0.5017  *
+[u3] epoch   5/60  train 0.6534  val 0.4874  *
+[u3] epoch   6/60  train 0.6496  val 0.4716  *
+[u3] epoch   7/60  train 0.6165  val 0.4734
+[u3] epoch   8/60  train 0.6369  val 0.4613  *
+[u3] epoch   9/60  train 0.5899  val 0.4525  *
+[u3] epoch  10/60  train 0.6388  val 0.4544
+[u3] epoch  11/60  train 0.5820  val 0.4502  *
+[u3] epoch  12/60  train 0.5792  val 0.4553
+[u3] epoch  13/60  train 0.6462  val 0.4411  *
+[u3] epoch  14/60  train 0.6576  val 0.4433
+[u3] epoch  15/60  train 0.5678  val 0.4405  *
+[u3] epoch  16/60  train 0.5933  val 0.4431
+[u3] epoch  17/60  train 0.6569  val 0.4412
+[u3] epoch  18/60  train 0.5342  val 0.4372  *
+[u3] epoch  19/60  train 0.6129  val 0.4359  *
+[u3] epoch  20/60  train 0.5261  val 0.4416
+[u3] epoch  21/60  train 0.5723  val 0.4352  *
+[u3] epoch  22/60  train 0.5532  val 0.4400
+[u3] epoch  23/60  train 0.5577  val 0.4352
+[u3] epoch  24/60  train 0.5545  val 0.4314  *
+[u3] epoch  25/60  train 0.5352  val 0.4304  *
+[u3] epoch  26/60  train 0.5546  val 0.4323
+[u3] epoch  27/60  train 0.5663  val 0.4368
+[u3] epoch  28/60  train 0.5186  val 0.4298  *
+[u3] epoch  29/60  train 0.5117  val 0.4321
+[u3] epoch  30/60  train 0.5652  val 0.4289  *
+[u3] epoch  31/60  train 0.4964  val 0.4267  *
+[u3] epoch  32/60  train 0.5709  val 0.4323
+[u3] epoch  33/60  train 0.5293  val 0.4276
+[u3] epoch  34/60  train 0.5172  val 0.4302
+[u3] epoch  35/60  train 0.5037  val 0.4314
+[u3] epoch  36/60  train 0.5381  val 0.4253  *
+[u3] epoch  37/60  train 0.5452  val 0.4245  *
+[u3] epoch  38/60  train 0.4972  val 0.4255
+[u3] epoch  39/60  train 0.5143  val 0.4253
+[u3] epoch  40/60  train 0.5634  val 0.4288
+[u3] epoch  41/60  train 0.5275  val 0.4262
+[u3] epoch  42/60  train 0.5225  val 0.4254
+[u3] epoch  43/60  train 0.5458  val 0.4233  *
+[u3] epoch  44/60  train 0.5479  val 0.4215  *
+[u3] epoch  45/60  train 0.4966  val 0.4219
+[u3] epoch  46/60  train 0.5482  val 0.4220
+[u3] epoch  47/60  train 0.5367  val 0.4214  *
+[u3] epoch  48/60  train 0.5280  val 0.4216
+[u3] epoch  49/60  train 0.5193  val 0.4220
+[u3] epoch  50/60  train 0.4579  val 0.4219
+[u3] epoch  51/60  train 0.7408  val 0.4221
+[u3] epoch  52/60  train 0.5509  val 0.4217
+[u3] epoch  53/60  train 0.4662  val 0.4213  *
+[u3] epoch  54/60  train 0.5668  val 0.4217
+[u3] epoch  55/60  train 0.5009  val 0.4214
+[u3] epoch  56/60  train 0.4955  val 0.4212  *
+[u3] epoch  57/60  train 0.5169  val 0.4214
+[u3] epoch  58/60  train 0.5115  val 0.4215
+[u3] epoch  59/60  train 0.4893  val 0.4214
+[u3] epoch  60/60  train 0.6016  val 0.4214
+[ushcn seed 3] test MAE 0.30028 vs companion 0.30415 (1.3% gap) OK (0.8 min)
+[u4] epoch   1/60  train 1.0580  val 0.8534  *
+[u4] epoch   2/60  train 0.9625  val 0.7773  *
+[u4] epoch   3/60  train 0.7567  val 0.6220  *
+[u4] epoch   4/60  train 0.6431  val 0.5646  *
+[u4] epoch   5/60  train 0.6482  val 0.5422  *
+[u4] epoch   6/60  train 0.6803  val 0.5457
+[u4] epoch   7/60  train 0.6313  val 0.5192  *
+[u4] epoch   8/60  train 0.5670  val 0.5128  *
+[u4] epoch   9/60  train 0.6298  val 0.5148
+[u4] epoch  10/60  train 0.6301  val 0.5023  *
+[u4] epoch  11/60  train 0.5183  val 0.4979  *
+[u4] epoch  12/60  train 0.5670  val 0.5003
+[u4] epoch  13/60  train 0.5689  val 0.4982
+[u4] epoch  14/60  train 0.5862  val 0.4947  *
+[u4] epoch  15/60  train 0.5367  val 0.5010
+[u4] epoch  16/60  train 0.5394  val 0.4958
+[u4] epoch  17/60  train 0.5024  val 0.4980
+[u4] epoch  18/60  train 0.5901  val 0.4965
+[u4] epoch  19/60  train 0.5599  val 0.4898  *
+[u4] epoch  20/60  train 0.4992  val 0.4909
+[u4] epoch  21/60  train 0.5149  val 0.4906
+[u4] epoch  22/60  train 0.5554  val 0.4916
+[u4] epoch  23/60  train 0.5269  val 0.4888  *
+[u4] epoch  24/60  train 0.5773  val 0.4888  *
+[u4] epoch  25/60  train 0.5362  val 0.4988
+[u4] epoch  26/60  train 0.5936  val 0.4890
+[u4] epoch  27/60  train 0.5344  val 0.4834  *
+[u4] epoch  28/60  train 0.4718  val 0.4864
+[u4] epoch  29/60  train 0.5326  val 0.4814  *
+[u4] epoch  30/60  train 0.5237  val 0.4862
+[u4] epoch  31/60  train 0.4712  val 0.4855
+[u4] epoch  32/60  train 0.5875  val 0.4837
+[u4] epoch  33/60  train 0.5389  val 0.4847
+[u4] epoch  34/60  train 0.5374  val 0.4843
+[u4] epoch  35/60  train 0.5164  val 0.4800  *
+[u4] epoch  36/60  train 0.5008  val 0.4797  *
+[u4] epoch  37/60  train 0.5385  val 0.4804
+[u4] epoch  38/60  train 0.4882  val 0.4785  *
+[u4] epoch  39/60  train 0.5597  val 0.4807
+[u4] epoch  40/60  train 0.5615  val 0.4776  *
+[u4] epoch  41/60  train 0.5488  val 0.4760  *
+[u4] epoch  42/60  train 0.5246  val 0.4771
+[u4] epoch  43/60  train 0.4888  val 0.4748  *
+[u4] epoch  44/60  train 0.5495  val 0.4771
+[u4] epoch  45/60  train 0.5093  val 0.4763
+[u4] epoch  46/60  train 0.5623  val 0.4756
+[u4] epoch  47/60  train 0.5859  val 0.4785
+[u4] epoch  48/60  train 0.5519  val 0.4770
+[u4] epoch  49/60  train 0.5285  val 0.4748  *
+[u4] epoch  50/60  train 0.4857  val 0.4732  *
+[u4] epoch  51/60  train 0.4759  val 0.4730  *
+[u4] epoch  52/60  train 0.5331  val 0.4739
+[u4] epoch  53/60  train 0.5416  val 0.4745
+[u4] epoch  54/60  train 0.5009  val 0.4745
+[u4] epoch  55/60  train 0.4925  val 0.4738
+[u4] epoch  56/60  train 0.4901  val 0.4735
+[u4] epoch  57/60  train 0.5422  val 0.4733
+[u4] epoch  58/60  train 0.4652  val 0.4733
+[u4] epoch  59/60  train 0.5371  val 0.4734
+[u4] epoch  60/60  train 0.5371  val 0.4734
+[ushcn seed 4] test MAE 0.27571 vs companion 0.27734 (0.6% gap) OK (0.8 min)
+USHCN_REPRO_DONE
++ echo '########## C3 (USHCN), registered ##########'
+########## C3 (USHCN), registered ##########
++ for s in 0 1 2 3 4
++ echo '===== C3 seed 0 ====='
+===== C3 seed 0 =====
++ timeout 5400 python -W ignore run_conf2_stream.py --stream C3 --seed 0 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ushcn_base_seed0.pt  device: cuda  pool: 168 records
+calibration (fresh):  a=0.2500 b=0.2648  val MAE 0.3424
+[A6] fitting post-hoc head for seed 0 (20 epochs on frozen features)
+val MAE: stream path 0.3352 vs InterpolationDataset 0.3424 (0.979x)
+warm starts: F_a10=0.658  F_a08=0.740  F_a06=0.855  F_a04=1.057  F_a02=1.725  B_sigma=2.133  B_gate=2.133  B_paid=1.318  B_static=2.133
+2000 record-steps, 311909 queries, 1.3s of passes
+
+--- C3 seed 0 (ushcn) ---
+arm           alpha     cov    width  exc_debt worst_drop  recov
+----------------------------------------------------------------
+F_a10          0.10  0.8996   1.2680     0.539     0.0090      0
+F_a08          0.08  0.9198   1.4169     0.000     0.0104     --
+F_a06          0.06  0.9400   1.6311     0.000     0.0106     --
+F_a04          0.04  0.9609   2.0002     0.000     0.0082     --
+F_a02          0.02  0.9824   3.3255     0.000     0.0045     --
+B_sigma        0.10  0.9026   1.2801     0.293     0.0088      0
+B_gate         0.10  0.8990   1.2570     1.557     0.0100      0
+B_paid         0.10  0.8987   1.4315     2.678     0.0149      0
+B_static       0.10  0.9125   1.3478     0.000     0.0044     39
+
+FRONTIER at width 1.2801: debt 0.496 | B_sigma debt 0.293 | ratio 0.592  (G1' needs <= 0.5)
+  NOT SCORABLE: frontier excess debt 0.496 < D_MIN_EFFECT 1.0
+
+CONF2_C3_SEED0_DONE -> results_conf2_C3_seed0.json
++ for s in 0 1 2 3 4
++ echo '===== C3 seed 1 ====='
+===== C3 seed 1 =====
++ timeout 5400 python -W ignore run_conf2_stream.py --stream C3 --seed 1 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ushcn_base_seed1.pt  device: cuda  pool: 168 records
+calibration (fresh):  a=1.5000 b=0.0396  val MAE 0.2998
+[A6] fitting post-hoc head for seed 1 (20 epochs on frozen features)
+val MAE: stream path 0.2998 vs InterpolationDataset 0.2998 (1.000x)
+warm starts: F_a10=0.612  F_a08=0.686  F_a06=0.779  F_a04=0.960  F_a02=1.452  B_sigma=1.776  B_gate=1.776  B_paid=1.247  B_static=1.776
+2000 record-steps, 312811 queries, 1.3s of passes
+
+--- C3 seed 1 (ushcn) ---
+arm           alpha     cov    width  exc_debt worst_drop  recov
+----------------------------------------------------------------
+F_a10          0.10  0.8996   1.2529     0.524     0.0088      0
+F_a08          0.08  0.9195   1.3980     0.000     0.0087     --
+F_a06          0.06  0.9394   1.6081     0.000     0.0065     --
+F_a04          0.04  0.9596   1.9455     0.000     0.0046     --
+F_a02          0.02  0.9796   2.9170     0.000     0.0032     --
+B_sigma        0.10  0.9114   1.1609     0.000     0.0013    632
+B_gate         0.10  0.9035   1.1133     0.000     0.0054    333
+B_paid         0.10  0.8984   1.3712     0.000     0.0057      0
+B_static       0.10  0.9264   1.2888     0.000    -0.0025     --
+
+FRONTIER at width 1.1609: debt n/a | B_sigma debt 0.000 | ratio n/a  (G1' needs <= 0.5)
+  NOT SCORABLE: width outside the frontier hull
+
+CONF2_C3_SEED1_DONE -> results_conf2_C3_seed1.json
++ for s in 0 1 2 3 4
++ echo '===== C3 seed 2 ====='
+===== C3 seed 2 =====
++ timeout 5400 python -W ignore run_conf2_stream.py --stream C3 --seed 2 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ushcn_base_seed2.pt  device: cuda  pool: 168 records
+calibration (fresh):  a=1.5000 b=0.0481  val MAE 0.3320
+[A6] fitting post-hoc head for seed 2 (20 epochs on frozen features)
+val MAE: stream path 0.3313 vs InterpolationDataset 0.3320 (0.998x)
+warm starts: F_a10=0.636  F_a08=0.710  F_a06=0.824  F_a04=1.038  F_a02=1.652  B_sigma=1.781  B_gate=1.781  B_paid=1.307  B_static=1.781
+2000 record-steps, 303759 queries, 1.2s of passes
+
+--- C3 seed 2 (ushcn) ---
+arm           alpha     cov    width  exc_debt worst_drop  recov
+----------------------------------------------------------------
+F_a10          0.10  0.8994   1.2734     0.829     0.0096      0
+F_a08          0.08  0.9191   1.4279     0.000     0.0081     --
+F_a06          0.06  0.9390   1.6360     0.000     0.0082     --
+F_a04          0.04  0.9600   1.9979     0.000     0.0076     --
+F_a02          0.02  0.9816   3.2053     0.000     0.0052     --
+B_sigma        0.10  0.9105   1.1631     0.000     0.0078    483
+B_gate         0.10  0.8976   1.0884     0.000     0.0113    188
+B_paid         0.10  0.8985   1.5202     1.777     0.0109      0
+B_static       0.10  0.9287   1.3201     0.000    -0.0002     --
+
+FRONTIER at width 1.1631: debt n/a | B_sigma debt 0.000 | ratio n/a  (G1' needs <= 0.5)
+  NOT SCORABLE: width outside the frontier hull
+
+CONF2_C3_SEED2_DONE -> results_conf2_C3_seed2.json
++ for s in 0 1 2 3 4
++ echo '===== C3 seed 3 ====='
+===== C3 seed 3 =====
++ timeout 5400 python -W ignore run_conf2_stream.py --stream C3 --seed 3 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ushcn_base_seed3.pt  device: cuda  pool: 168 records
+calibration (fresh):  a=1.7500 b=0.0290  val MAE 0.2847
+[A6] fitting post-hoc head for seed 3 (20 epochs on frozen features)
+val MAE: stream path 0.2947 vs InterpolationDataset 0.2847 (1.035x)
+warm starts: F_a10=0.609  F_a08=0.682  F_a06=0.775  F_a04=0.935  F_a02=1.421  B_sigma=1.834  B_gate=1.834  B_paid=1.250  B_static=1.834
+2000 record-steps, 313984 queries, 1.2s of passes
+
+--- C3 seed 3 (ushcn) ---
+arm           alpha     cov    width  exc_debt worst_drop  recov
+----------------------------------------------------------------
+F_a10          0.10  0.8995   1.2273     0.818     0.0101      0
+F_a08          0.08  0.9194   1.3695     0.000     0.0084     --
+F_a06          0.06  0.9393   1.5689     0.000     0.0079     --
+F_a04          0.04  0.9591   1.9004     0.000     0.0070     --
+F_a02          0.02  0.9796   2.8575     0.000     0.0052     --
+B_sigma        0.10  0.9118   1.1750     0.000     0.0023    617
+B_gate         0.10  0.9052   1.1365     0.000     0.0050    376
+B_paid         0.10  0.8993   1.3993     1.962     0.0097      0
+B_static       0.10  0.9288   1.3120     0.000     0.0030     --
+
+FRONTIER at width 1.1750: debt n/a | B_sigma debt 0.000 | ratio n/a  (G1' needs <= 0.5)
+  NOT SCORABLE: width outside the frontier hull
+
+CONF2_C3_SEED3_DONE -> results_conf2_C3_seed3.json
++ for s in 0 1 2 3 4
++ echo '===== C3 seed 4 ====='
+===== C3 seed 4 =====
++ timeout 5400 python -W ignore run_conf2_stream.py --stream C3 --seed 4 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ushcn_base_seed4.pt  device: cuda  pool: 168 records
+calibration (fresh):  a=1.7500 b=0.0319  val MAE 0.2853
+[A6] fitting post-hoc head for seed 4 (20 epochs on frozen features)
+val MAE: stream path 0.2744 vs InterpolationDataset 0.2853 (0.962x)
+warm starts: F_a10=0.582  F_a08=0.654  F_a06=0.747  F_a04=0.875  F_a02=1.280  B_sigma=1.669  B_gate=1.669  B_paid=1.249  B_static=1.669
+2000 record-steps, 311146 queries, 1.3s of passes
+
+--- C3 seed 4 (ushcn) ---
+arm           alpha     cov    width  exc_debt worst_drop  recov
+----------------------------------------------------------------
+F_a10          0.10  0.8994   1.2074     0.544     0.0091      0
+F_a08          0.08  0.9194   1.3402     0.000     0.0080    111
+F_a06          0.06  0.9393   1.5287     0.000     0.0064     --
+F_a04          0.04  0.9588   1.8093     0.000     0.0039     --
+F_a02          0.02  0.9795   2.5554     0.000     0.0046     --
+B_sigma        0.10  0.9108   1.1103     0.000     0.0007    541
+B_gate         0.10  0.9057   1.0800     0.000     0.0039    348
+B_paid         0.10  0.8979   1.2277     0.000     0.0075      0
+B_static       0.10  0.9258   1.2263     0.000    -0.0011     --
+
+FRONTIER at width 1.1103: debt n/a | B_sigma debt 0.000 | ratio n/a  (G1' needs <= 0.5)
+  NOT SCORABLE: width outside the frontier hull
+
+CONF2_C3_SEED4_DONE -> results_conf2_C3_seed4.json
++ echo '########## DEVIATION-2: estimation re-rolls C2/C4 ##########'
+########## DEVIATION-2: estimation re-rolls C2/C4 ##########
++ for s in 0 1 2 3 4
++ for st in C2 C4
++ echo '===== C2 seed 0 stream-seed 5 ====='
+===== C2 seed 0 stream-seed 5 =====
++ timeout 5400 python -W ignore run_conf2_stream.py --stream C2 --seed 0 --stream-seed 5 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+downloading set-a.tar.gz ...
+downloading set-b.tar.gz ...
+checkpoint: /workspace/job/ens_s0.pt  device: cuda  pool: 3383 records
+calibration (cached): a=3.2500 b=0.0700
+[A6] loaded post-hoc head /workspace/job/posthoc_head.pt
+val MAE: stream path 0.3176 vs InterpolationDataset 0.3193 (0.995x)
+warm starts: F_a10=0.705  F_a08=0.790  F_a06=0.908  F_a04=1.079  F_a02=1.417  B_sigma=1.999  B_gate=1.999  B_paid=0.691  B_static=1.999
+POST-HOC ESTIMATION RUN (DEVIATION-2): checkpoint seed 0, stream seed 5 -- excluded from gate scoring
+2000 record-steps, 221605 queries, 1.3s of passes
+
+--- C2 seed 0 (physio) ---
+arm           alpha     cov    width  exc_debt worst_drop  recov
+----------------------------------------------------------------
+F_a10          0.10  0.8937   1.6132     7.989     0.0402    314
+F_a08          0.08  0.9132   1.7838     1.773     0.0374     16
+F_a06          0.06  0.9329   2.0009     0.000     0.0355     61
+F_a04          0.04  0.9532   2.3317     0.000     0.0284     --
+F_a02          0.02  0.9750   2.9582     0.000     0.0150     --
+B_sigma        0.10  0.9016   1.6559     0.000     0.0125      0
+B_gate         0.10  0.8903   1.5728     4.904     0.0175     40
+B_paid         0.10  0.8963   1.7003     4.411     0.0258      0
+B_static       0.10  0.9112   1.7340     0.000     0.0075      0
+
+FRONTIER at width 1.6559: debt 6.435 | B_sigma debt 0.000 | ratio 0.000  (G1' needs <= 0.5)
+
+CONF2_C2_SEED0_DONE -> results_conf2x_C2_seed0_ss5.json
++ for st in C2 C4
++ echo '===== C4 seed 0 stream-seed 5 ====='
+===== C4 seed 0 stream-seed 5 =====
++ timeout 5400 python -W ignore run_conf2_stream.py --stream C4 --seed 0 --stream-seed 5 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s0.pt  device: cuda  pool: 3383 records
+calibration (cached): a=3.2500 b=0.0700
+[A6] loaded post-hoc head /workspace/job/posthoc_head.pt
+val MAE: stream path 0.3176 vs InterpolationDataset 0.3193 (0.995x)
+warm starts: F_a10=0.705  F_a08=0.790  F_a06=0.908  F_a04=1.079  F_a02=1.417  B_sigma=1.999  B_gate=1.999  B_paid=0.691  B_static=1.999
+POST-HOC ESTIMATION RUN (DEVIATION-2): checkpoint seed 0, stream seed 5 -- excluded from gate scoring
+2000 record-steps, 220820 queries, 1.3s of passes
+
+--- C4 seed 0 (physio) ---
+arm           alpha     cov    width  exc_debt worst_drop  recov
+----------------------------------------------------------------
+F_a10          0.10  0.8922   1.6708    11.378     0.0435    424
+F_a08          0.08  0.9117   1.8455     3.118     0.0424      9
+F_a06          0.06  0.9312   2.0736     0.001     0.0407     58
+F_a04          0.04  0.9510   2.3900     0.000     0.0355     --
+F_a02          0.02  0.9727   2.9793     0.000     0.0238     --
+B_sigma        0.10  0.9028   1.7644     0.000     0.0123      0
+B_gate         0.10  0.8924   1.6798     1.214     0.0135      0
+B_paid         0.10  0.8931   1.7461    10.468     0.0443    407
+B_static       0.10  0.9147   1.8788     0.000     0.0054      0
+
+FRONTIER at width 1.7644: debt 6.951 | B_sigma debt 0.000 | ratio 0.000  (G1' needs <= 0.5)
+
+CONF2_C4_SEED0_DONE -> results_conf2x_C4_seed0_ss5.json
++ for s in 0 1 2 3 4
++ for st in C2 C4
++ echo '===== C2 seed 1 stream-seed 6 ====='
+===== C2 seed 1 stream-seed 6 =====
++ timeout 5400 python -W ignore run_conf2_stream.py --stream C2 --seed 1 --stream-seed 6 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s1.pt  device: cuda  pool: 3383 records
+calibration (cached): a=2.7500 b=0.0925
+[A6] fitting post-hoc head for seed 1 (20 epochs on frozen features)
+val MAE: stream path 0.3206 vs InterpolationDataset 0.3169 (1.012x)
+warm starts: F_a10=0.706  F_a08=0.793  F_a06=0.901  F_a04=1.079  F_a02=1.426  B_sigma=2.046  B_gate=2.046  B_paid=1.369  B_static=2.046
+POST-HOC ESTIMATION RUN (DEVIATION-2): checkpoint seed 1, stream seed 6 -- excluded from gate scoring
+2000 record-steps, 221370 queries, 1.2s of passes
+
+--- C2 seed 1 (physio) ---
+arm           alpha     cov    width  exc_debt worst_drop  recov
+----------------------------------------------------------------
+F_a10          0.10  0.8821   1.9558    27.523     0.1191    590
+F_a08          0.08  0.9012   2.1335    16.079     0.1155    332
+F_a06          0.06  0.9209   2.3474     8.034     0.1064    239
+F_a04          0.04  0.9414   2.6583     1.895     0.0901    137
+F_a02          0.02  0.9651   3.2164     0.000     0.0575     --
+B_sigma        0.10  0.8835   1.8801    27.488     0.0837    728
+B_gate         0.10  0.8815   1.8669    22.211     0.0749    732
+B_paid         0.10  0.8618   1.7457    60.762     0.2063     --
+B_static       0.10  0.8613   1.7201    66.390     0.0939     --
+
+FRONTIER at width 1.8801: debt n/a | B_sigma debt 27.488 | ratio n/a  (G1' needs <= 0.5)
+  NOT SCORABLE: width outside the frontier hull
+
+CONF2_C2_SEED1_DONE -> results_conf2x_C2_seed1_ss6.json
++ for st in C2 C4
++ echo '===== C4 seed 1 stream-seed 6 ====='
+===== C4 seed 1 stream-seed 6 =====
++ timeout 5400 python -W ignore run_conf2_stream.py --stream C4 --seed 1 --stream-seed 6 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s1.pt  device: cuda  pool: 3383 records
+calibration (cached): a=2.7500 b=0.0925
+[A6] loaded post-hoc head /workspace/job/posthoc_head_seed1.pt
+val MAE: stream path 0.3206 vs InterpolationDataset 0.3169 (1.012x)
+warm starts: F_a10=0.706  F_a08=0.793  F_a06=0.901  F_a04=1.079  F_a02=1.426  B_sigma=2.046  B_gate=2.046  B_paid=1.369  B_static=2.046
+POST-HOC ESTIMATION RUN (DEVIATION-2): checkpoint seed 1, stream seed 6 -- excluded from gate scoring
+2000 record-steps, 221865 queries, 1.3s of passes
+
+--- C4 seed 1 (physio) ---
+arm           alpha     cov    width  exc_debt worst_drop  recov
+----------------------------------------------------------------
+F_a10          0.10  0.8909   1.6914    13.942     0.0631    393
+F_a08          0.08  0.9104   1.8636     4.877     0.0568    202
+F_a06          0.06  0.9301   2.0851     0.420     0.0501     32
+F_a04          0.04  0.9506   2.4078     0.000     0.0407     --
+F_a02          0.02  0.9729   3.0116     0.000     0.0220     --
+B_sigma        0.10  0.9015   1.7579     1.019     0.0153      0
+B_gate         0.10  0.8943   1.7030     1.926     0.0179     79
+B_paid         0.10  0.8829   1.6742    25.021     0.0787    626
+B_static       0.10  0.9090   1.8267     0.111     0.0136      0
+
+FRONTIER at width 1.7579: debt 10.441 | B_sigma debt 1.019 | ratio 0.098  (G1' needs <= 0.5)
+
+CONF2_C4_SEED1_DONE -> results_conf2x_C4_seed1_ss6.json
++ for s in 0 1 2 3 4
++ for st in C2 C4
++ echo '===== C2 seed 2 stream-seed 7 ====='
+===== C2 seed 2 stream-seed 7 =====
++ timeout 5400 python -W ignore run_conf2_stream.py --stream C2 --seed 2 --stream-seed 7 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s2.pt  device: cuda  pool: 3383 records
+calibration (cached): a=3.2500 b=0.0634
+[A6] fitting post-hoc head for seed 2 (20 epochs on frozen features)
+val MAE: stream path 0.3195 vs InterpolationDataset 0.3169 (1.008x)
+warm starts: F_a10=0.706  F_a08=0.789  F_a06=0.904  F_a04=1.082  F_a02=1.440  B_sigma=2.013  B_gate=2.013  B_paid=1.401  B_static=2.013
+POST-HOC ESTIMATION RUN (DEVIATION-2): checkpoint seed 2, stream seed 7 -- excluded from gate scoring
+2000 record-steps, 221637 queries, 1.3s of passes
+
+--- C2 seed 2 (physio) ---
+arm           alpha     cov    width  exc_debt worst_drop  recov
+----------------------------------------------------------------
+F_a10          0.10  0.8910   1.6975    13.577     0.0692    371
+F_a08          0.08  0.9106   1.8705     5.050     0.0635    167
+F_a06          0.06  0.9304   2.0913     0.589     0.0550     29
+F_a04          0.04  0.9506   2.4061     0.000     0.0444     --
+F_a02          0.02  0.9732   3.0264     0.000     0.0256     --
+B_sigma        0.10  0.8963   1.6943     6.851     0.0216      0
+B_gate         0.10  0.8885   1.6369     6.951     0.0192    410
+B_paid         0.10  0.8803   1.6246    29.584     0.0881    802
+B_static       0.10  0.8990   1.7141     7.413     0.0291      0
+
+FRONTIER at width 1.6943: debt n/a | B_sigma debt 6.851 | ratio n/a  (G1' needs <= 0.5)
+  NOT SCORABLE: width outside the frontier hull
+
+CONF2_C2_SEED2_DONE -> results_conf2x_C2_seed2_ss7.json
++ for st in C2 C4
++ echo '===== C4 seed 2 stream-seed 7 ====='
+===== C4 seed 2 stream-seed 7 =====
++ timeout 5400 python -W ignore run_conf2_stream.py --stream C4 --seed 2 --stream-seed 7 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s2.pt  device: cuda  pool: 3383 records
+calibration (cached): a=3.2500 b=0.0634
+[A6] loaded post-hoc head /workspace/job/posthoc_head_seed2.pt
+val MAE: stream path 0.3195 vs InterpolationDataset 0.3169 (1.008x)
+warm starts: F_a10=0.706  F_a08=0.789  F_a06=0.904  F_a04=1.082  F_a02=1.440  B_sigma=2.013  B_gate=2.013  B_paid=1.401  B_static=2.013
+POST-HOC ESTIMATION RUN (DEVIATION-2): checkpoint seed 2, stream seed 7 -- excluded from gate scoring
+2000 record-steps, 221500 queries, 1.3s of passes
+
+--- C4 seed 2 (physio) ---
+arm           alpha     cov    width  exc_debt worst_drop  recov
+----------------------------------------------------------------
+F_a10          0.10  0.8916   1.6663    10.475     0.0431    388
+F_a08          0.08  0.9112   1.8364     2.949     0.0389      0
+F_a06          0.06  0.9310   2.0545     0.000     0.0358     77
+F_a04          0.04  0.9512   2.3820     0.000     0.0306     --
+F_a02          0.02  0.9736   2.9966     0.000     0.0221     --
+B_sigma        0.10  0.9032   1.7408     0.000     0.0127      0
+B_gate         0.10  0.8977   1.6965     0.000     0.0080      0
+B_paid         0.10  0.8847   1.6298    21.814     0.0649    450
+B_static       0.10  0.9150   1.8529     0.000     0.0039    491
+
+FRONTIER at width 1.7408: debt 7.181 | B_sigma debt 0.000 | ratio 0.000  (G1' needs <= 0.5)
+
+CONF2_C4_SEED2_DONE -> results_conf2x_C4_seed2_ss7.json
++ for s in 0 1 2 3 4
++ for st in C2 C4
++ echo '===== C2 seed 3 stream-seed 8 ====='
+===== C2 seed 3 stream-seed 8 =====
++ timeout 5400 python -W ignore run_conf2_stream.py --stream C2 --seed 3 --stream-seed 8 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s3.pt  device: cuda  pool: 3383 records
+calibration (cached): a=2.0000 b=0.1783
+[A6] fitting post-hoc head for seed 3 (20 epochs on frozen features)
+val MAE: stream path 0.3223 vs InterpolationDataset 0.3200 (1.007x)
+warm starts: F_a10=0.713  F_a08=0.798  F_a06=0.911  F_a04=1.090  F_a02=1.427  B_sigma=1.965  B_gate=1.965  B_paid=1.312  B_static=1.965
+POST-HOC ESTIMATION RUN (DEVIATION-2): checkpoint seed 3, stream seed 8 -- excluded from gate scoring
+2000 record-steps, 222870 queries, 1.3s of passes
+
+--- C2 seed 3 (physio) ---
+arm           alpha     cov    width  exc_debt worst_drop  recov
+----------------------------------------------------------------
+F_a10          0.10  0.8891   1.7973    19.415     0.1008    412
+F_a08          0.08  0.9084   1.9708     9.536     0.0914    243
+F_a06          0.06  0.9277   2.1834     3.499     0.0816    167
+F_a04          0.04  0.9477   2.4921     0.088     0.0663     64
+F_a02          0.02  0.9701   3.0824     0.000     0.0386     --
+B_sigma        0.10  0.8895   1.7729    19.750     0.0641    470
+B_gate         0.10  0.8868   1.7516    18.110     0.0539    471
+B_paid         0.10  0.8904   1.8529    15.390     0.0578    412
+B_static       0.10  0.8771   1.6817    43.156     0.0725     --
+
+FRONTIER at width 1.7729: debt n/a | B_sigma debt 19.750 | ratio n/a  (G1' needs <= 0.5)
+  NOT SCORABLE: width outside the frontier hull
+
+CONF2_C2_SEED3_DONE -> results_conf2x_C2_seed3_ss8.json
++ for st in C2 C4
++ echo '===== C4 seed 3 stream-seed 8 ====='
+===== C4 seed 3 stream-seed 8 =====
++ timeout 5400 python -W ignore run_conf2_stream.py --stream C4 --seed 3 --stream-seed 8 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s3.pt  device: cuda  pool: 3383 records
+calibration (cached): a=2.0000 b=0.1783
+[A6] loaded post-hoc head /workspace/job/posthoc_head_seed3.pt
+val MAE: stream path 0.3223 vs InterpolationDataset 0.3200 (1.007x)
+warm starts: F_a10=0.713  F_a08=0.798  F_a06=0.911  F_a04=1.090  F_a02=1.427  B_sigma=1.965  B_gate=1.965  B_paid=1.312  B_static=1.965
+POST-HOC ESTIMATION RUN (DEVIATION-2): checkpoint seed 3, stream seed 8 -- excluded from gate scoring
+2000 record-steps, 223046 queries, 1.3s of passes
+
+--- C4 seed 3 (physio) ---
+arm           alpha     cov    width  exc_debt worst_drop  recov
+----------------------------------------------------------------
+F_a10          0.10  0.8929   1.6737    10.311     0.0577    436
+F_a08          0.08  0.9124   1.8505     3.534     0.0555      0
+F_a06          0.06  0.9318   2.0810     0.287     0.0506     43
+F_a04          0.04  0.9516   2.4055     0.000     0.0423     --
+F_a02          0.02  0.9731   3.0122     0.000     0.0264     --
+B_sigma        0.10  0.8985   1.6925     2.774     0.0191      0
+B_gate         0.10  0.8956   1.6713     0.000     0.0108      0
+B_paid         0.10  0.8825   1.6430    25.790     0.0799    763
+B_static       0.10  0.9006   1.7054     4.105     0.0271      0
+
+FRONTIER at width 1.6925: debt 9.591 | B_sigma debt 2.774 | ratio 0.289  (G1' needs <= 0.5)
+
+CONF2_C4_SEED3_DONE -> results_conf2x_C4_seed3_ss8.json
++ for s in 0 1 2 3 4
++ for st in C2 C4
++ echo '===== C2 seed 4 stream-seed 9 ====='
+===== C2 seed 4 stream-seed 9 =====
++ timeout 5400 python -W ignore run_conf2_stream.py --stream C2 --seed 4 --stream-seed 9 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s4.pt  device: cuda  pool: 3383 records
+calibration (cached): a=2.5000 b=0.1116
+[A6] fitting post-hoc head for seed 4 (20 epochs on frozen features)
+val MAE: stream path 0.3119 vs InterpolationDataset 0.3110 (1.003x)
+warm starts: F_a10=0.689  F_a08=0.776  F_a06=0.893  F_a04=1.066  F_a02=1.414  B_sigma=2.010  B_gate=2.010  B_paid=1.386  B_static=2.010
+POST-HOC ESTIMATION RUN (DEVIATION-2): checkpoint seed 4, stream seed 9 -- excluded from gate scoring
+2000 record-steps, 221971 queries, 1.3s of passes
+
+--- C2 seed 4 (physio) ---
+arm           alpha     cov    width  exc_debt worst_drop  recov
+----------------------------------------------------------------
+F_a10          0.10  0.8898   1.7194    15.496     0.0829    308
+F_a08          0.08  0.9096   1.8722     6.158     0.0756    179
+F_a06          0.06  0.9296   2.0806     1.542     0.0646    131
+F_a04          0.04  0.9505   2.3816     0.000     0.0494     --
+F_a02          0.02  0.9732   2.9710     0.000     0.0257     --
+B_sigma        0.10  0.8956   1.7824     8.066     0.0302    150
+B_gate         0.10  0.8902   1.7448     8.758     0.0260    146
+B_paid         0.10  0.8790   1.7230    32.363     0.1137    803
+B_static       0.10  0.8930   1.7630    16.000     0.0351      0
+
+FRONTIER at width 1.7824: debt 11.650 | B_sigma debt 8.066 | ratio 0.692  (G1' needs <= 0.5)
+
+CONF2_C2_SEED4_DONE -> results_conf2x_C2_seed4_ss9.json
++ for st in C2 C4
++ echo '===== C4 seed 4 stream-seed 9 ====='
+===== C4 seed 4 stream-seed 9 =====
++ timeout 5400 python -W ignore run_conf2_stream.py --stream C4 --seed 4 --stream-seed 9 --pilot-dir /workspace/job --assets /workspace/job
+pilot_e2: /workspace/job
+checkpoint: /workspace/job/ens_s4.pt  device: cuda  pool: 3383 records
+calibration (cached): a=2.5000 b=0.1116
+[A6] loaded post-hoc head /workspace/job/posthoc_head_seed4.pt
+val MAE: stream path 0.3119 vs InterpolationDataset 0.3110 (1.003x)
+warm starts: F_a10=0.689  F_a08=0.776  F_a06=0.893  F_a04=1.066  F_a02=1.414  B_sigma=2.010  B_gate=2.010  B_paid=1.386  B_static=2.010
+POST-HOC ESTIMATION RUN (DEVIATION-2): checkpoint seed 4, stream seed 9 -- excluded from gate scoring
+2000 record-steps, 221473 queries, 1.4s of passes
+
+--- C4 seed 4 (physio) ---
+arm           alpha     cov    width  exc_debt worst_drop  recov
+----------------------------------------------------------------
+F_a10          0.10  0.8914   1.6533    14.504     0.0561    361
+F_a08          0.08  0.9113   1.8257     5.087     0.0515      2
+F_a06          0.06  0.9310   2.0472     0.093     0.0446     45
+F_a04          0.04  0.9511   2.3637     0.000     0.0399     --
+F_a02          0.02  0.9732   2.9831     0.000     0.0279     --
+B_sigma        0.10  0.8976   1.6748     5.357     0.0293      0
+B_gate         0.10  0.8931   1.6411     5.748     0.0247    129
+B_paid         0.10  0.8850   1.7005    22.737     0.0628    569
+B_static       0.10  0.8978   1.6748     8.185     0.0327      0
+
+FRONTIER at width 1.6748: debt 13.327 | B_sigma debt 5.357 | ratio 0.402  (G1' needs <= 0.5)
+
+CONF2_C4_SEED4_DONE -> results_conf2x_C4_seed4_ss9.json
++ echo '########## GATES (full registered set C0-C4) ##########'
+########## GATES (full registered set C0-C4) ##########
++ python -W ignore run_conf2_stream.py --score-gates --pilot-dir /workspace/job
+
+=============== PROTOCOL_CONF2 GATES ===============
+G1p_transient_matched_width       fail  C1:5/5 C2:3/5
+G2p_second_dataset                fail  (0/5)
+G3p_do_no_harm                    fail  (0/5)
+G4p_new_shift_mode                fail  (3/5)
+G5p_free_vs_paid                  (report only)
+----------------------------------------------------
+VERDICT: KILL
+ACTION : G1' and/or G3' failed. Kill the whole Levy-ACI line: PROTOCOL_CONF's negative stands alone, the chapter closes next to BEV and REC, and no further protocol is written.
+====================================================
+GATES2_DONE
++ tar czf conf2_addendum.tgz results_conf2_C3_seed0.json results_conf2_C3_seed1.json results_conf2_C3_seed2.json results_conf2_C3_seed3.json results_conf2_C3_seed4.json results_conf2x_C2_seed0_ss5.json results_conf2x_C2_seed1_ss6.json results_conf2x_C2_seed2_ss7.json results_conf2x_C2_seed3_ss8.json results_conf2x_C2_seed4_ss9.json results_conf2x_C4_seed0_ss5.json results_conf2x_C4_seed1_ss6.json results_conf2x_C4_seed2_ss7.json results_conf2x_C4_seed3_ss8.json results_conf2x_C4_seed4_ss9.json GATES_CONF2.json conf2_calib_ushcn_seed0.json conf2_calib_ushcn_seed1.json conf2_calib_ushcn_seed2.json conf2_calib_ushcn_seed3.json conf2_calib_ushcn_seed4.json ushcn_repro.json ushcn_base_seed0.pt ushcn_base_seed1.pt ushcn_base_seed2.pt ushcn_base_seed3.pt ushcn_base_seed4.pt ushcn_posthoc_head_seed0.pt ushcn_posthoc_head_seed1.pt ushcn_posthoc_head_seed2.pt ushcn_posthoc_head_seed3.pt ushcn_posthoc_head_seed4.pt
++ ls -la conf2_addendum.tgz
+-rw-r--r-- 1 root root 13278364 Aug 19 07:37 conf2_addendum.tgz
++ date
+Wed Aug 19 07:37:51 UTC 2026
++ echo '########## JOB COMPLETE ##########'
+########## JOB COMPLETE ##########

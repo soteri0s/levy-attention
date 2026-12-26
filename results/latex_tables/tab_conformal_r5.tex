@@ -1,0 +1,30 @@
+\begin{table}[t]
+\centering\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{Record-level split conformal (\cref{eq:conformal}), five seeds: coverage within a test record, averaged over test records (the quantity \cref{prop:hcp} guarantees), and median interval width. \emph{A$\to$B}: the scale fitted on one half of the validation records, the record-weighted quantile on the other; \emph{B$\to$A} the reverse. \emph{Parameter-free}: the score $|y-\mu|/s$ with $s$ the raw signal and nothing fitted (for $\sqrt{\Dg}$ this is the recommended recipe of \cref{eq:scale_dg}; $\Dg$ itself is not a scale of the prediction, so its parameter-free column is empty). The interval depends on the affine scale $(a,b)$ only through $b/a$, since $a$ is absorbed by $Q_\alpha$. $\Dg$ rows use the affine scale on the projected disagreement, as in \cref{tab:unified_phys}; $\sqrt{\Dg}$ rows the affine scale on its root. \Cref{tab:conformal_procs} compares this calibration with the double-use, pooled and one-target-per-record procedures.}
+\label{tab:conformal}
+\begin{tabular}{@{}llclll@{}}
+\toprule
+& scale & level & split A$\to$B & split B$\to$A & parameter-free \\
+\midrule
+PhysioNet & $\sighat$ & 80\% & $0.807{\scriptstyle\pm0.005}$ / $0.92{\scriptstyle\pm0.02}$ & $0.806{\scriptstyle\pm0.008}$ / $0.92{\scriptstyle\pm0.03}$ & $0.806{\scriptstyle\pm0.005}$ / $0.92{\scriptstyle\pm0.03}$ \\
+PhysioNet & $\sighat$ & 90\% & $0.907{\scriptstyle\pm0.002}$ / $1.38{\scriptstyle\pm0.03}$ & $0.905{\scriptstyle\pm0.006}$ / $1.37{\scriptstyle\pm0.05}$ & $0.907{\scriptstyle\pm0.003}$ / $1.38{\scriptstyle\pm0.04}$ \\
+PhysioNet & $\sighat$ & 95\% & $0.954{\scriptstyle\pm0.002}$ / $1.91{\scriptstyle\pm0.05}$ & $0.954{\scriptstyle\pm0.003}$ / $1.91{\scriptstyle\pm0.08}$ & $0.955{\scriptstyle\pm0.002}$ / $1.92{\scriptstyle\pm0.06}$ \\
+PhysioNet & $\Dg$ & 80\% & $0.804{\scriptstyle\pm0.007}$ / $0.87{\scriptstyle\pm0.02}$ & $0.801{\scriptstyle\pm0.005}$ / $0.87{\scriptstyle\pm0.02}$ & -- \\
+PhysioNet & $\Dg$ & 90\% & $0.904{\scriptstyle\pm0.003}$ / $1.26{\scriptstyle\pm0.03}$ & $0.902{\scriptstyle\pm0.003}$ / $1.27{\scriptstyle\pm0.04}$ & -- \\
+PhysioNet & $\Dg$ & 95\% & $0.953{\scriptstyle\pm0.002}$ / $1.72{\scriptstyle\pm0.03}$ & $0.952{\scriptstyle\pm0.003}$ / $1.73{\scriptstyle\pm0.06}$ & -- \\
+PhysioNet & $\sqrt{\Dg}$ & 80\% & $0.805{\scriptstyle\pm0.009}$ / $0.92{\scriptstyle\pm0.03}$ & $0.800{\scriptstyle\pm0.004}$ / $0.91{\scriptstyle\pm0.02}$ & $0.805{\scriptstyle\pm0.007}$ / $0.91{\scriptstyle\pm0.02}$ \\
+PhysioNet & $\sqrt{\Dg}$ & 90\% & $0.905{\scriptstyle\pm0.006}$ / $1.34{\scriptstyle\pm0.04}$ & $0.901{\scriptstyle\pm0.003}$ / $1.31{\scriptstyle\pm0.03}$ & $0.904{\scriptstyle\pm0.004}$ / $1.32{\scriptstyle\pm0.03}$ \\
+PhysioNet & $\sqrt{\Dg}$ & 95\% & $0.954{\scriptstyle\pm0.005}$ / $1.85{\scriptstyle\pm0.07}$ & $0.952{\scriptstyle\pm0.003}$ / $1.81{\scriptstyle\pm0.06}$ & $0.954{\scriptstyle\pm0.003}$ / $1.80{\scriptstyle\pm0.04}$ \\
+USHCN & $\sighat$ & 80\% & $0.816{\scriptstyle\pm0.011}$ / $0.75{\scriptstyle\pm0.07}$ & $0.816{\scriptstyle\pm0.013}$ / $0.75{\scriptstyle\pm0.08}$ & $0.815{\scriptstyle\pm0.013}$ / $0.75{\scriptstyle\pm0.09}$ \\
+USHCN & $\sighat$ & 90\% & $0.913{\scriptstyle\pm0.009}$ / $1.09{\scriptstyle\pm0.13}$ & $0.913{\scriptstyle\pm0.010}$ / $1.10{\scriptstyle\pm0.17}$ & $0.913{\scriptstyle\pm0.008}$ / $1.08{\scriptstyle\pm0.14}$ \\
+USHCN & $\sighat$ & 95\% & $0.962{\scriptstyle\pm0.005}$ / $1.69{\scriptstyle\pm0.27}$ & $0.964{\scriptstyle\pm0.003}$ / $1.74{\scriptstyle\pm0.28}$ & $0.962{\scriptstyle\pm0.005}$ / $1.63{\scriptstyle\pm0.27}$ \\
+USHCN & $\Dg$ & 80\% & $0.812{\scriptstyle\pm0.012}$ / $0.63{\scriptstyle\pm0.04}$ & $0.811{\scriptstyle\pm0.009}$ / $0.62{\scriptstyle\pm0.03}$ & -- \\
+USHCN & $\Dg$ & 90\% & $0.913{\scriptstyle\pm0.007}$ / $0.82{\scriptstyle\pm0.05}$ & $0.914{\scriptstyle\pm0.006}$ / $0.80{\scriptstyle\pm0.03}$ & -- \\
+USHCN & $\Dg$ & 95\% & $0.961{\scriptstyle\pm0.005}$ / $1.16{\scriptstyle\pm0.14}$ & $0.965{\scriptstyle\pm0.002}$ / $1.19{\scriptstyle\pm0.10}$ & -- \\
+USHCN & $\sqrt{\Dg}$ & 80\% & $0.815{\scriptstyle\pm0.013}$ / $0.68{\scriptstyle\pm0.07}$ & $0.809{\scriptstyle\pm0.014}$ / $0.67{\scriptstyle\pm0.06}$ & $0.813{\scriptstyle\pm0.012}$ / $0.67{\scriptstyle\pm0.05}$ \\
+USHCN & $\sqrt{\Dg}$ & 90\% & $0.916{\scriptstyle\pm0.012}$ / $0.87{\scriptstyle\pm0.10}$ & $0.915{\scriptstyle\pm0.007}$ / $0.86{\scriptstyle\pm0.10}$ & $0.914{\scriptstyle\pm0.011}$ / $0.85{\scriptstyle\pm0.06}$ \\
+USHCN & $\sqrt{\Dg}$ & 95\% & $0.961{\scriptstyle\pm0.006}$ / $1.16{\scriptstyle\pm0.25}$ & $0.964{\scriptstyle\pm0.002}$ / $1.21{\scriptstyle\pm0.20}$ & $0.961{\scriptstyle\pm0.005}$ / $1.14{\scriptstyle\pm0.17}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
